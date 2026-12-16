@@ -43,6 +43,8 @@ target_link_libraries(AudioSyncVisualizer
         juce::juce_audio_utils
         juce::juce_dsp
         juce::juce_gui_extra
+        juce::juce_opengl
+)
 )
 
 target_compile_definitions(AudioSyncVisualizer
