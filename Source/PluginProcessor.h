@@ -5,6 +5,7 @@
 #include "Parameters.h"
 #include "AudioAnalyzer.h"
 #include <atomic>
+#include <vector>
 
 class AudioSyncVisualizerProcessor : public juce::AudioProcessor
 {
@@ -48,6 +49,16 @@ public:
     juce::String getUploadedImagePath() const;
 
 private:
+    // Describes how one snapshot field is audio-sync modulated
+    struct SyncSpec
+    {
+        std::atomic<float>* base;
+        std::atomic<float>* syncOn;
+        std::atomic<float>* src;
+        float minV, maxV;
+        float VisualParamsSnapshot::* field;
+    };
+
     juce::AudioProcessorValueTreeState apvts;
     AudioAnalyzer analyzer;
     std::vector<float> monoScratch;
@@ -59,6 +70,7 @@ private:
     std::atomic<float>* pBeatThreshold = nullptr;
     std::atomic<float>* pMasterBrightness = nullptr;
     std::atomic<float>* pMasterHue = nullptr;
+    std::atomic<float>* pSyncDepth = nullptr;
 
     std::atomic<float>* pLaserAmount = nullptr;
     std::atomic<float>* pLaserSpeed = nullptr;
@@ -115,6 +127,21 @@ private:
     std::atomic<float>* pRippleAmount = nullptr;
     std::atomic<float>* pRippleFreq = nullptr;
     std::atomic<float>* pRippleSpeed = nullptr;
+
+    // Per-effect colour hue parameters
+    std::atomic<float>* pLaserHue = nullptr;
+    std::atomic<float>* pBezierHue = nullptr;
+    std::atomic<float>* pGrainsHue = nullptr;
+    std::atomic<float>* pLightLeaksHue = nullptr;
+    std::atomic<float>* pGeometryHue = nullptr;
+    std::atomic<float>* pCloudsHue = nullptr;
+    std::atomic<float>* pWireframeHue = nullptr;
+    std::atomic<float>* pThunderHue = nullptr;
+    std::atomic<float>* pFireHue = nullptr;
+    std::atomic<float>* pSolarizeHueShift = nullptr;
+    std::atomic<float>* pHeatMapHue = nullptr;
+
+    std::vector<SyncSpec> syncSpecs;
 
     mutable juce::CriticalSection imageLock;
     juce::Image uploadedImage;

@@ -16,6 +16,7 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pBeatThreshold    = bind(ParamIDs::beatThreshold);
     pMasterBrightness = bind(ParamIDs::masterBrightness);
     pMasterHue        = bind(ParamIDs::masterHue);
+    pSyncDepth        = bind(ParamIDs::syncDepth);
 
     pLaserAmount      = bind(ParamIDs::laserAmount);
     pLaserSpeed       = bind(ParamIDs::laserSpeed);
@@ -72,6 +73,90 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pRippleAmount     = bind(ParamIDs::rippleAmount);
     pRippleFreq       = bind(ParamIDs::rippleFreq);
     pRippleSpeed      = bind(ParamIDs::rippleSpeed);
+
+    pLaserHue         = bind(ParamIDs::laserHue);
+    pBezierHue        = bind(ParamIDs::bezierHue);
+    pGrainsHue        = bind(ParamIDs::grainsHue);
+    pLightLeaksHue    = bind(ParamIDs::lightLeaksHue);
+    pGeometryHue      = bind(ParamIDs::geometryHue);
+    pCloudsHue        = bind(ParamIDs::cloudsHue);
+    pWireframeHue     = bind(ParamIDs::wireframeHue);
+    pThunderHue       = bind(ParamIDs::thunderHue);
+    pFireHue          = bind(ParamIDs::fireHue);
+    pSolarizeHueShift = bind(ParamIDs::solarizeHueShift);
+    pHeatMapHue       = bind(ParamIDs::heatMapHue);
+
+    // Wire up per-parameter audio-sync modulation (base pointer -> snapshot field)
+    auto addSync = [this](const char* id, std::atomic<float>* basePtr, float VisualParamsSnapshot::* field)
+    {
+        if (const auto* d = findSyncableParam(id))
+        {
+            syncSpecs.push_back({ basePtr,
+                                  apvts.getRawParameterValue(ParamIDs::syncIdFor(id)),
+                                  apvts.getRawParameterValue(ParamIDs::srcIdFor(id)),
+                                  d->minV, d->maxV, field });
+        }
+        else
+        {
+            jassertfalse; // every sync-able param must be listed in getSyncableParams()
+        }
+    };
+
+    addSync(ParamIDs::laserAmount,      pLaserAmount,      &VisualParamsSnapshot::laserAmount);
+    addSync(ParamIDs::laserSpeed,       pLaserSpeed,       &VisualParamsSnapshot::laserSpeed);
+    addSync(ParamIDs::laserSpread,      pLaserSpread,      &VisualParamsSnapshot::laserSpread);
+
+    addSync(ParamIDs::bezierAmount,     pBezierAmount,     &VisualParamsSnapshot::bezierAmount);
+    addSync(ParamIDs::bezierThickness,  pBezierThickness,  &VisualParamsSnapshot::bezierThickness);
+    addSync(ParamIDs::bezierHarmonics,  pBezierHarmonics,  &VisualParamsSnapshot::bezierHarmonics);
+
+    addSync(ParamIDs::grainsAmount,     pGrainsAmount,     &VisualParamsSnapshot::grainsAmount);
+    addSync(ParamIDs::grainsSize,       pGrainsSize,       &VisualParamsSnapshot::grainsSize);
+    addSync(ParamIDs::grainsSpeed,      pGrainsSpeed,      &VisualParamsSnapshot::grainsSpeed);
+
+    addSync(ParamIDs::lightLeaksAmount, pLightLeaksAmount, &VisualParamsSnapshot::lightLeaksAmount);
+    addSync(ParamIDs::lightLeaksWarmth, pLightLeaksWarmth, &VisualParamsSnapshot::lightLeaksWarmth);
+    addSync(ParamIDs::lightLeaksSpeed,  pLightLeaksSpeed,  &VisualParamsSnapshot::lightLeaksSpeed);
+
+    addSync(ParamIDs::geometryAmount,   pGeometryAmount,   &VisualParamsSnapshot::geometryAmount);
+    addSync(ParamIDs::geometrySides,    pGeometrySides,    &VisualParamsSnapshot::geometrySides);
+    addSync(ParamIDs::geometrySpin,     pGeometrySpin,     &VisualParamsSnapshot::geometrySpin);
+
+    addSync(ParamIDs::cloudsAmount,     pCloudsAmount,     &VisualParamsSnapshot::cloudsAmount);
+    addSync(ParamIDs::cloudsDensity,    pCloudsDensity,    &VisualParamsSnapshot::cloudsDensity);
+    addSync(ParamIDs::cloudsSpeed,      pCloudsSpeed,      &VisualParamsSnapshot::cloudsSpeed);
+
+    addSync(ParamIDs::imageAmount,      pImageAmount,      &VisualParamsSnapshot::imageAmount);
+    addSync(ParamIDs::imageScale,       pImageScale,       &VisualParamsSnapshot::imageScale);
+    addSync(ParamIDs::imageWarp,        pImageWarp,        &VisualParamsSnapshot::imageWarp);
+
+    addSync(ParamIDs::solarizeAmount,   pSolarizeAmount,   &VisualParamsSnapshot::solarizeAmount);
+    addSync(ParamIDs::solarizeThresh,   pSolarizeThresh,   &VisualParamsSnapshot::solarizeThresh);
+    addSync(ParamIDs::solarizeHue,      pSolarizeHue,      &VisualParamsSnapshot::solarizeHue);
+
+    addSync(ParamIDs::heatMapAmount,    pHeatMapAmount,    &VisualParamsSnapshot::heatMapAmount);
+    addSync(ParamIDs::heatMapSens,      pHeatMapSens,      &VisualParamsSnapshot::heatMapSens);
+    addSync(ParamIDs::heatMapPalette,   pHeatMapPalette,   &VisualParamsSnapshot::heatMapPalette);
+
+    addSync(ParamIDs::dofAmount,        pDofAmount,        &VisualParamsSnapshot::dofAmount);
+    addSync(ParamIDs::dofFocalDepth,    pDofFocalDepth,    &VisualParamsSnapshot::dofFocalDepth);
+    addSync(ParamIDs::dofAperture,      pDofAperture,      &VisualParamsSnapshot::dofAperture);
+
+    addSync(ParamIDs::wireframeAmount,  pWireframeAmount,  &VisualParamsSnapshot::wireframeAmount);
+    addSync(ParamIDs::wireframeDensity, pWireframeDensity, &VisualParamsSnapshot::wireframeDensity);
+    addSync(ParamIDs::wireframeTilt,    pWireframeTilt,    &VisualParamsSnapshot::wireframeTilt);
+
+    addSync(ParamIDs::thunderAmount,    pThunderAmount,    &VisualParamsSnapshot::thunderAmount);
+    addSync(ParamIDs::thunderBolts,     pThunderBolts,     &VisualParamsSnapshot::thunderBolts);
+    addSync(ParamIDs::thunderThresh,    pThunderThresh,    &VisualParamsSnapshot::thunderThresh);
+
+    addSync(ParamIDs::fireAmount,       pFireAmount,       &VisualParamsSnapshot::fireAmount);
+    addSync(ParamIDs::fireHeight,       pFireHeight,       &VisualParamsSnapshot::fireHeight);
+    addSync(ParamIDs::fireTurbulence,   pFireTurbulence,   &VisualParamsSnapshot::fireTurbulence);
+
+    addSync(ParamIDs::rippleAmount,     pRippleAmount,     &VisualParamsSnapshot::rippleAmount);
+    addSync(ParamIDs::rippleFreq,       pRippleFreq,       &VisualParamsSnapshot::rippleFreq);
+    addSync(ParamIDs::rippleSpeed,      pRippleSpeed,      &VisualParamsSnapshot::rippleSpeed);
 }
 
 void AudioSyncVisualizerProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -174,6 +259,7 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.beatThreshold    = ld(pBeatThreshold);
     s.masterBrightness = ld(pMasterBrightness);
     s.masterHue        = ld(pMasterHue);
+    s.syncDepth        = ld(pSyncDepth);
 
     s.laserAmount      = ld(pLaserAmount);
     s.laserSpeed       = ld(pLaserSpeed);
@@ -230,6 +316,49 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.rippleAmount     = ld(pRippleAmount);
     s.rippleFreq       = ld(pRippleFreq);
     s.rippleSpeed      = ld(pRippleSpeed);
+
+    s.laserHue         = ld(pLaserHue);
+    s.bezierHue        = ld(pBezierHue);
+    s.grainsHue        = ld(pGrainsHue);
+    s.lightLeaksHue    = ld(pLightLeaksHue);
+    s.geometryHue      = ld(pGeometryHue);
+    s.cloudsHue        = ld(pCloudsHue);
+    s.wireframeHue     = ld(pWireframeHue);
+    s.thunderHue       = ld(pThunderHue);
+    s.fireHue          = ld(pFireHue);
+    s.solarizeHueShift = ld(pSolarizeHueShift);
+    s.heatMapHue       = ld(pHeatMapHue);
+
+    // ---- Per-parameter audio-sync modulation ----
+    // When a row's Sync toggle is on, the chosen audio source (Bass/Mid/High/RMS/Peak/Beat)
+    // pushes the parameter from its slider value towards its maximum, scaled by Sync Depth.
+    const auto metrics = analyzer.getMetrics();
+    auto sourceValue = [](int src, const AudioAnalyzer::Metrics& m) -> float
+    {
+        switch (src)
+        {
+            case ParamIDs::SyncSource::mid:  return m.mid;
+            case ParamIDs::SyncSource::high: return m.high;
+            case ParamIDs::SyncSource::rms:  return m.rms;
+            case ParamIDs::SyncSource::peak: return m.peak;
+            case ParamIDs::SyncSource::beat: return m.beat;
+            case ParamIDs::SyncSource::bass:
+            default:                          return m.bass;
+        }
+    };
+
+    const float depth = juce::juceLimit(0.0f, 1.0f, s.syncDepth);
+    for (const auto& sp : syncSpecs)
+    {
+        if (sp.syncOn->load(std::memory_order_relaxed) < 0.5f)
+            continue;
+
+        const int srcIdx = static_cast<int>(sp.src->load(std::memory_order_relaxed) + 0.5f);
+        const float sig  = juce::juceLimit(0.0f, 1.0f, sourceValue(srcIdx, metrics));
+        float v = (s.*sp.field) + (sp.maxV - (s.*sp.field)) * sig * depth;
+        (s.*sp.field) = juce::juceLimit(sp.minV, sp.maxV, v);
+    }
+
     return s;
 }
 
