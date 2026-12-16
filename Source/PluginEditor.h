@@ -5,6 +5,7 @@
 #include "VisualizerCanvas.h"
 #include "EffectControlsPanel.h"
 #include <memory>
+#include <vector>
 
 class AudioSyncVisualizerEditor : public juce::AudioProcessorEditor,
                                   private juce::Timer
@@ -19,7 +20,10 @@ public:
 private:
     void timerCallback() override;
     void openImageChooser();
+    void openGifChooser();
+    void updateGifFrame();
     void applyPreset(int presetId);
+    void randomizeAll();
 
     AudioSyncVisualizerProcessor& proc;
 
@@ -33,6 +37,9 @@ private:
     juce::ComboBox presetBox;
     juce::TextButton uploadImgBtn { "Load Image..." };
     juce::TextButton clearImgBtn  { "Clear" };
+    juce::TextButton uploadGifBtn { "Load GIF..." };
+    juce::TextButton clearGifBtn  { "Clear GIF" };
+    juce::TextButton randomizeBtn { "Randomize" };
     juce::TextButton exportBtn    { "Export 1024 MP4" };
 
     juce::Label statusLabel;
@@ -59,6 +66,14 @@ private:
     std::unique_ptr<juce::FileChooser> fileChooser;
     float meterRms = 0.0f;
     float meterBeat = 0.0f;
+
+    std::vector<juce::Image> gifFrames;
+    std::vector<int> gifDelays;
+    int gifFrameIndex = 0;
+    double gifNextFrameMs = 0.0;
+    bool gifActive = false;
+
+    juce::Random rng;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioSyncVisualizerEditor)
 };
