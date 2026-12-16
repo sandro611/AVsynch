@@ -172,6 +172,23 @@ private:
     std::atomic<float>* pKaleidoZoom = nullptr;
     std::atomic<float>* pKaleidoHue = nullptr;
 
+    std::atomic<float>* pDeconAmount = nullptr;
+    std::atomic<float>* pDeconBlock = nullptr;
+    std::atomic<float>* pDeconJitter = nullptr;
+    std::atomic<float>* pDeconColor = nullptr;
+    std::atomic<float>* pDeconHue = nullptr;
+
+    std::atomic<float>* pMaskAmount = nullptr;
+    std::atomic<float>* pMaskShape = nullptr;
+    std::atomic<float>* pMaskSize = nullptr;
+    std::atomic<float>* pMaskFeather = nullptr;
+    std::atomic<float>* pMaskInvert = nullptr;
+    std::atomic<float>* pMaskHue = nullptr;
+
+    std::atomic<float>* pWireWaveAmount = nullptr;
+    std::atomic<float>* pWireWaveFreq = nullptr;
+    std::atomic<float>* pWireWaveSpeed = nullptr;
+
     std::atomic<float>* pLaserHue = nullptr;
     std::atomic<float>* pBezierHue = nullptr;
     std::atomic<float>* pLightLeaksHue = nullptr;
