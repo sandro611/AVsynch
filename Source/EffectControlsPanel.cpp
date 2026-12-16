@@ -15,6 +15,7 @@ EffectCard::EffectCard(juce::AudioProcessorValueTreeState& apvts,
     for (int i = 0; i < 3; ++i)
     {
         auto& r = rows[static_cast<size_t>(i)];
+
         r.label.setText(labels[i], juce::dontSendNotification);
         r.label.setFont(juce::FontOptions(12.0f));
         r.label.setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
@@ -30,6 +31,26 @@ EffectCard::EffectCard(juce::AudioProcessorValueTreeState& apvts,
         addAndMakeVisible(r.slider);
 
         r.attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ids[i], r.slider);
+
+        r.syncBtn.setClickingTogglesState(true);
+        r.syncBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff334155));
+        r.syncBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xfff59e0b));
+        r.syncBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff94a3b8));
+        r.syncBtn.setColour(juce::TextButton::textColourOnId, juce::Colours::black);
+        addAndMakeVisible(r.syncBtn);
+
+        r.syncAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+            apvts, ParamIDs::syncIdFor(ids[i]), r.syncBtn);
+
+        r.srcBox.addItemList(juce::StringArray(ParamIDs::syncSourceNames, ParamIDs::numSyncSources), 1);
+        r.srcBox.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff1e293b));
+        r.srcBox.setColour(juce::ComboBox::textColourId, juce::Colour(0xffcbd5e1));
+        r.srcBox.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff334155));
+        r.srcBox.setColour(juce::ComboBox::arrowColourId, juce::Colour(0xff94a3b8));
+        addAndMakeVisible(r.srcBox);
+
+        r.srcAttach = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+            apvts, ParamIDs::srcIdFor(ids[i]), r.srcBox);
     }
 }
 
@@ -42,7 +63,6 @@ void EffectCard::paint(juce::Graphics& g)
     g.setColour(accentColour.withAlpha(0.35f));
     g.drawRoundedRectangle(bounds, 7.0f, 1.0f);
 
-    // Accent strip
     g.setColour(accentColour);
     g.fillRoundedRectangle(bounds.getX() + 6.0f, bounds.getY() + 7.0f, 3.0f, 14.0f, 1.5f);
 
@@ -62,7 +82,13 @@ void EffectCard::resized()
     {
         auto rowArea = area.removeFromTop(rowH);
         r.label.setBounds(rowArea.removeFromLeft(95));
+
+        auto srcArea  = rowArea.removeFromRight(58);
+        auto syncArea = rowArea.removeFromRight(40);
         r.slider.setBounds(rowArea);
+        r.syncBtn.setBounds(syncArea.reduced(1, 1));
+        r.srcBox.setBounds(srcArea.reduced(1, 1));
+
         area.removeFromTop(2);
     }
 }
@@ -99,13 +125,11 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
     const juce::Colour cAmber (0xfffbbf24);
     const juce::Colour cViolet(0xffa78bfa);
 
-    // Category 1: Beams & Geo
     addCard(1, "1. Laser",          cCyan,   laserAmount,      "Mix",        laserSpeed,       "Speed",     laserSpread,      "Spread");
     addCard(1, "2. Bezier Curve",   cCyan,   bezierAmount,     "Mix",        bezierThickness,  "Glow",      bezierHarmonics,  "Curves");
     addCard(1, "5. Geometry",       cPink,   geometryAmount,   "Mix",        geometrySides,    "Sides",     geometrySpin,     "Spin");
     addCard(1, "11. Wireframe",     cCyan,   wireframeAmount,  "Mix",        wireframeDensity, "Grid",      wireframeTilt,    "Tilt");
 
-    // Category 2: Atmosphere & 3D
     addCard(2, "6. Clouds",         cViolet, cloudsAmount,     "Mix",        cloudsDensity,    "Density",   cloudsSpeed,      "Speed");
     addCard(2, "12. Thunder",       cCyan,   thunderAmount,    "Mix",        thunderBolts,     "Bolts",     thunderThresh,    "Trigger");
     addCard(2, "13. Fire",          cAmber,  fireAmount,       "Mix",        fireHeight,       "Height",    fireTurbulence,   "Turbulence");
@@ -113,11 +137,12 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
     addCard(2, "4. Light Leaks",    cAmber,  lightLeaksAmount, "Mix",        lightLeaksWarmth, "Warmth",    lightLeaksSpeed,  "Speed");
     addCard(2, "3. Grains",         cPink,   grainsAmount,     "Mix",        grainsSize,       "Density",   grainsSpeed,      "Sparkle");
 
-    // Category 3: Image & Post-FX
     addCard(3, "7. Uploaded Image", cAmber,  imageAmount,      "Mix",        imageScale,       "Zoom",      imageWarp,        "Audio Warp");
     addCard(3, "10. Depth Map DOF", cViolet, dofAmount,        "Blur Mix",   dofFocalDepth,    "Focal Plane",dofAperture,     "Aperture");
     addCard(3, "8. Solarize",       cPink,   solarizeAmount,   "Mix",        solarizeThresh,   "Threshold", solarizeHue,      "Hue Shift");
     addCard(3, "9. Heat Map",       cAmber,  heatMapAmount,    "Mix",        heatMapSens,      "Sensitivity",heatMapPalette,  "Palette");
+
+    addCard(3, "15. Trails",        cCyan,   trailsAmount,     "Mix",        trailsDecay,      "Decay",     trailsDecay,      "Decay");
 
     viewport.setViewedComponent(&cardsContainer, false);
     viewport.setScrollBarsShown(true, false);
