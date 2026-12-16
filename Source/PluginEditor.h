@@ -1,7 +1,6 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
-#include <juce_gui_extra/juce_gui_extra.h>
 #include "PluginProcessor.h"
 #include "VisualizerCanvas.h"
 #include "EffectControlsPanel.h"
@@ -20,8 +19,6 @@ public:
 private:
     void timerCallback() override;
     void openImageChooser();
-    void openVideoChooser();
-    void updateVideoFrame();
     void applyPreset(int presetId);
 
     AudioSyncVisualizerProcessor& proc;
@@ -36,8 +33,6 @@ private:
     juce::ComboBox presetBox;
     juce::TextButton uploadImgBtn { "Load Image..." };
     juce::TextButton clearImgBtn  { "Clear" };
-    juce::TextButton uploadVidBtn { "Load MP4..." };
-    juce::TextButton clearVidBtn  { "Clear Video" };
     juce::TextButton exportBtn    { "Export 1024 MP4" };
 
     juce::Label statusLabel;
@@ -50,8 +45,6 @@ private:
         gainAttach, smoothAttach, threshAttach, brightAttach, hueAttach;
 
     std::unique_ptr<juce::FileChooser> fileChooser;
-    std::unique_ptr<juce::VideoComponent> videoPlayer;
-
     float meterRms = 0.0f;
     float meterBeat = 0.0f;
 
