@@ -39,15 +39,30 @@ uniform sampler2D u_userImageTex;
 uniform float u_hasImage;
 uniform vec2 u_imageRes;
 
-uniform vec3 u_laser;     // amount, speed, spread
-uniform vec3 u_bezier;    // amount, thickness, harmonics
-uniform vec3 u_geometry;  // amount, sides, spin
-uniform vec3 u_clouds;    // amount, density, speed
-uniform vec3 u_image;     // amount, scale, warp
-uniform vec3 u_wireframe; // amount, density, tilt
-uniform vec3 u_thunder;   // amount, bolts, threshold
-uniform vec3 u_fire;      // amount, height, turbulence
-uniform vec3 u_ripple;    // amount, freq, speed
+uniform vec3 u_laser;
+uniform vec3 u_bezier;
+uniform vec3 u_geometry;
+uniform vec3 u_clouds;
+uniform vec3 u_image;
+uniform vec3 u_wireframe;
+uniform vec3 u_thunder;
+uniform vec3 u_fire;
+uniform vec3 u_ripple;
+
+uniform float u_laserHue;
+uniform float u_bezierHue;
+uniform float u_geometryHue;
+uniform float u_cloudsHue;
+uniform float u_wireframeHue;
+uniform float u_thunderHue;
+uniform float u_fireHue;
+
+vec3 hueRotate(vec3 col, float angle)
+{
+    const vec3 k = vec3(0.57735, 0.57735, 0.57735);
+    float cosA = cos(angle);
+    return col * cosA + cross(k, col) * sin(angle) + k * dot(k, col) * (1.0 - cosA);
+}
 
 float hash11(float p)
 {
@@ -121,6 +136,7 @@ vec3 renderClouds(vec2 p)
     vec3 cDark = vec3(0.04, 0.08, 0.18);
     vec3 cGlow = mix(vec3(0.18, 0.55, 0.95), vec3(0.95, 0.28, 0.72), u_mid);
     vec3 col = mix(cDark, cGlow, cloud) * (0.45 + u_bass * 1.25 + u_beat * 0.5);
+    col = hueRotate(col, u_cloudsHue * 6.28318);
     return col * u_clouds.x;
 }
 
@@ -137,6 +153,7 @@ vec3 renderFire(vec2 uv)
 
     vec3 fireCol = mix(vec3(0.95, 0.18, 0.02), vec3(1.0, 0.72, 0.12), smoothstep(0.2, 0.75, flame));
     fireCol = mix(fireCol, vec3(1.0, 0.98, 0.85), smoothstep(0.75, 1.0, flame));
+    fireCol = hueRotate(fireCol, u_fireHue * 6.28318);
     return fireCol * flame * (0.8 + u_rms * 1.3 + u_beat * 0.4) * u_fire.x;
 }
 
@@ -162,10 +179,10 @@ vec3 renderWireframe(vec2 p, out float wireDepth)
     vec2 gridDist = abs(fract(g - 0.5) - 0.5) / fw;
     float line = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
 
-    // Subtle elevation glow on waveform ridges
     float fade = exp(-z * 0.14) * smoothstep(0.02, 0.22, horizonY);
     wireDepth = clamp(z * 0.08, 0.05, 0.95);
     vec3 wCol = mix(vec3(0.05, 0.92, 0.98), vec3(1.0, 0.18, 0.78), clamp(spec + u_beat * 0.35, 0.0, 1.0));
+    wCol = hueRotate(wCol, u_wireframeHue * 6.28318);
     return wCol * line * fade * (0.8 + spec * 1.5) * u_wireframe.x;
 }
 )GLSL";
@@ -196,6 +213,7 @@ vec3 renderGeometry(vec2 p, out float geoDepth)
         acc += ringCol * glow * (0.32 + specAt(fi * 0.2 + 0.05) * 0.75);
     }
     geoDepth = clamp(0.35 - u_beat * 0.12, 0.1, 0.8);
+    acc = hueRotate(acc, u_geometryHue * 6.28318);
     return acc * u_geometry.x * 0.45;
 }
 
@@ -223,6 +241,7 @@ vec3 renderLaser(vec2 p)
         vec3 lCol = mix(vec3(0.1, 1.0, 0.65), vec3(0.95, 0.15, 0.95), fract(fi * 0.37 + u_high));
         acc += lCol * beam * (0.28 + spec * 1.15 + u_beat * 0.6);
     }
+    acc = hueRotate(acc, u_laserHue * 6.28318);
     return acc * u_laser.x * 0.42;
 }
 
@@ -240,7 +259,6 @@ vec3 renderBezier(vec2 uv, vec2 p)
         float t = clamp(uv.x, 0.0, 1.0);
         float omt = 1.0 - t;
 
-        // Audio-modulated cubic Bezier spine + live waveform detail
         float p0 = sin(u_time * 0.7 + fc) * 0.22;
         float p1 = (waveAt(0.2) * 0.55 + u_bass * 0.45) * ((mod(fc, 2.0) < 0.5) ? 1.0 : -1.0);
         float p2 = (waveAt(0.75) * 0.55 - u_mid * 0.45) * ((mod(fc, 2.0) < 0.5) ? -1.0 : 1.0);
@@ -255,6 +273,7 @@ vec3 renderBezier(vec2 uv, vec2 p)
         vec3 col = mix(vec3(0.12, 0.95, 1.0), vec3(1.0, 0.45, 0.18), fc / max(float(numCurves - 1), 1.0));
         acc += col * glow * 0.35;
     }
+    acc = hueRotate(acc, u_bezierHue * 6.28318);
     return acc * u_bezier.x;
 }
 
@@ -289,8 +308,8 @@ vec3 renderThunder(vec2 p)
         float bolt = 0.006 / (minDist + 0.003);
         acc += vec3(0.62, 0.82, 1.0) * bolt * 0.45;
     }
-    // Ambient lightning flash
     acc += vec3(0.18, 0.25, 0.45) * trigger * 0.45;
+    acc = hueRotate(acc, u_thunderHue * 6.28318);
     return acc * trigger * u_thunder.x;
 }
 )GLSL";
@@ -302,7 +321,6 @@ void main()
     vec2 uv = v_uv;
     vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 2.0;
 
-    // 14. Ripple UV distortion (beat-synchronized concentric shockwaves)
     if (u_ripple.x > 0.001)
     {
         float rDist = length(p);
@@ -318,7 +336,6 @@ void main()
     vec3 col = vec3(0.015, 0.02, 0.04);
     float depth = 0.90;
 
-    // 7. Uploaded Image layer (aspect-preserved, audio zoom & spectral UV warp)
     if (u_hasImage > 0.5 && u_image.x > 0.001)
     {
         float imgAspect = u_imageRes.x / max(u_imageRes.y, 1.0);
@@ -348,7 +365,6 @@ void main()
         }
     }
 
-    // Additive & layered audio-synchronized generators
     col += renderClouds(p);
     col += renderFire(uv);
 
@@ -388,6 +404,7 @@ out vec4 fragColor;
 
 uniform sampler2D u_sceneTex;
 uniform sampler2D u_audioTex;
+uniform sampler2D u_prevFrameTex;
 uniform vec2 u_resolution;
 uniform float u_time;
 
@@ -400,11 +417,16 @@ uniform float u_beat;
 uniform float u_brightness;
 uniform float u_hueShift;
 
-uniform vec3 u_dof;        // amount, focalDepth, aperture
-uniform vec3 u_lightLeaks; // amount, warmth, speed
-uniform vec3 u_solarize;   // amount, threshold, hue
-uniform vec3 u_heatMap;    // amount, sensitivity, palette
-uniform vec3 u_grains;     // amount, size, speed
+uniform vec3 u_dof;
+uniform vec3 u_lightLeaks;
+uniform vec3 u_solarize;
+uniform vec3 u_heatMap;
+uniform vec3 u_grains;
+uniform vec2 u_trails;
+
+uniform float u_lightLeaksHue;
+uniform float u_grainsHue;
+uniform float u_heatMapHue;
 
 float hash21(vec2 p)
 {
@@ -442,7 +464,6 @@ void main()
     vec4 baseSample = texture(u_sceneTex, v_uv);
     vec3 col = baseSample.rgb;
 
-    // 10. Depth Map DOF (16-tap golden-angle bokeh driven by scene Z-depth & bass focal breathing)
     if (u_dof.x > 0.005)
     {
         float depth = baseSample.a;
@@ -469,7 +490,6 @@ void main()
         }
     }
 
-    // 4. Light Leaks (optical edge washes & flares synced to mid/bass)
     if (u_lightLeaks.x > 0.001)
     {
         float t = u_time * (0.45 * u_lightLeaks.z + 0.1);
@@ -482,10 +502,11 @@ void main()
         vec3 cool = vec3(0.22, 0.55, 1.0);
         vec3 leak1 = mix(cool, warm, u_lightLeaks.y);
         vec3 leak2 = mix(vec3(0.95, 0.15, 0.65), vec3(1.0, 0.78, 0.25), u_lightLeaks.y);
-        col += (leak1 * l1 + leak2 * l2) * (0.35 + u_bass * 0.8 + u_mid * 0.5) * u_lightLeaks.x;
+        vec3 leakCol = leak1 * l1 + leak2 * l2;
+        leakCol = hueRotate(leakCol, u_lightLeaksHue * 6.28318);
+        col += leakCol * (0.35 + u_bass * 0.8 + u_mid * 0.5) * u_lightLeaks.x;
     }
 
-    // 8. Solarize (Sabattier curve inversion + high-frequency hue modulation)
     if (u_solarize.x > 0.001)
     {
         vec3 cNorm = clamp(col, 0.0, 1.0);
@@ -496,17 +517,16 @@ void main()
         col = mix(col, sol, clamp(u_solarize.x, 0.0, 1.0));
     }
 
-    // 9. Heat Map (false-color thermal mapping + live FFT glow)
     if (u_heatMap.x > 0.001)
     {
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
         float fftBoost = texture(u_audioTex, vec2(v_uv.x, 0.25)).r * 0.25;
         float heatVal = clamp((lum + fftBoost * (1.0 - v_uv.y)) * u_heatMap.y, 0.0, 1.0);
         vec3 thermal = heatPalette(heatVal, u_heatMap.z);
+        thermal = hueRotate(thermal, u_heatMapHue * 6.28318);
         col = mix(col, thermal, clamp(u_heatMap.x, 0.0, 1.0));
     }
 
-    // 3. Grains (audio-reactive film grain + transient sparkle bursts)
     if (u_grains.x > 0.001)
     {
         float gScale = 1.0 + u_grains.y * 2.5;
@@ -515,15 +535,23 @@ void main()
         float n = hash21(gCoord + gTime * 0.137);
         float film = (n - 0.5) * (0.14 + u_rms * 0.22);
         float sparkle = step(0.992 - u_beat * 0.015, n) * (0.6 + u_high * 1.2 + u_beat * 0.9);
-        col += vec3(film + sparkle) * u_grains.x;
+        vec3 grainCol = vec3(film + sparkle);
+        grainCol = hueRotate(grainCol, u_grainsHue * 6.28318);
+        col += grainCol * u_grains.x;
     }
 
-    // Master Hue Shift & Brightness
+    if (u_trails.x > 0.001)
+    {
+        vec3 prev = texture(u_prevFrameTex, v_uv).rgb;
+        float decay = clamp(u_trails.y, 0.0, 0.99);
+        vec3 trail = max(col, prev * decay);
+        col = mix(col, trail, clamp(u_trails.x, 0.0, 1.0));
+    }
+
     if (u_hueShift > 0.001)
         col = hueRotate(col, u_hueShift * 6.2831853);
 
     col *= u_brightness;
-    // Soft filmic tone-mapping
     col = col / (1.0 + col * 0.35);
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
