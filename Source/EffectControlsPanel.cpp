@@ -156,14 +156,17 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
     addCard(3, "24. Lens",          cCyan,   lensAmount,       "Mix",        lensStrength,     "Strength",  lensChromatic,    "Chromatic");
     addCard(3, "25. Lens Hue",      cCyan,   lensHue,          "Hue",        lensAmount,       "Mix",       lensStrength,     "Strength");
 
-    addCard(3, "26. Laser Contrast", cCyan,  laserContrast,   "Contrast",   laserColorPick,   "Colour",    laserAmount,      "Mix");
-    addCard(3, "27. Bezier Contrast",cCyan,  bezierContrast,  "Contrast",   bezierAmount,     "Mix",       bezierThickness,  "Glow");
-    addCard(3, "28. Clouds Extra",   cViolet,cloudsSharpness, "Sharpness",  cloudsColorMix,   "Colour Mix",cloudsLayers,     "Layers");
-    addCard(3, "29. Clouds Contrast",cViolet,cloudsContrast,  "Contrast",   cloudsAmount,     "Mix",       cloudsDensity,    "Density");
-    addCard(3, "30. Image Contrast", cAmber, imageContrast,   "Contrast",   imageSaturation,  "Saturation",imageBlur,        "Blur");
-    addCard(3, "31. Image FX",       cAmber, imageEdgeGlow,   "Edge Glow",  imageInvert,      "Invert",    imageTint,        "Tint");
-    addCard(3, "32. Image Parallax", cAmber, imageParallaxX,  "Parallax X", imageParallaxY,   "Parallax Y",imageParallaxDepth,"Depth");
-    addCard(3, "33. Fire Contrast",  cAmber, fireContrast,    "Contrast",   fireAmount,       "Mix",       fireHeight,       "Height");
+    addCard(3, "26. Kaleidoscope",  cCyan,   kaleidoAmount,    "Mix",        kaleidoSegments,  "Segments",  kaleidoRotation,  "Rotation");
+    addCard(3, "27. Kaleido Extra", cCyan,   kaleidoZoom,      "Zoom",       kaleidoHue,       "Hue",       kaleidoAmount,    "Mix");
+
+    addCard(3, "28. Laser Contrast", cCyan,  laserContrast,    "Contrast",   laserColorPick,   "Colour",    laserAmount,      "Mix");
+    addCard(3, "29. Bezier Contrast",cCyan,  bezierContrast,   "Contrast",   bezierAmount,     "Mix",       bezierThickness,  "Glow");
+    addCard(3, "30. Clouds Extra",   cViolet,cloudsSharpness,  "Sharpness",  cloudsColorMix,   "Colour Mix",cloudsLayers,     "Layers");
+    addCard(3, "31. Clouds Contrast",cViolet,cloudsContrast,   "Contrast",   cloudsAmount,     "Mix",       cloudsDensity,    "Density");
+    addCard(3, "32. Image Contrast", cAmber, imageContrast,    "Contrast",   imageSaturation,  "Saturation",imageBlur,        "Blur");
+    addCard(3, "33. Image FX",       cAmber, imageEdgeGlow,    "Edge Glow",  imageInvert,      "Invert",    imageTint,        "Tint");
+    addCard(3, "34. Image Parallax", cAmber, imageParallaxX,   "Parallax X", imageParallaxY,   "Parallax Y",imageParallaxDepth,"Depth");
+    addCard(3, "35. Fire Contrast",  cAmber, fireContrast,     "Contrast",   fireAmount,       "Mix",       fireHeight,       "Height");
 
     viewport.setViewedComponent(&cardsContainer, false);
     viewport.setScrollBarsShown(true, false);
