@@ -379,4 +379,220 @@ void AudioSyncVisualizerEditor::randomizeAll()
     setVal(ParamIDs::wireframeDensity,   rnd(0.2f, 0.9f));
     setVal(ParamIDs::wireframeTilt,      rnd(0.2f, 0.85f));
 
-    setVal(ParamIDs::thunderBolts,       std::
+    setVal(ParamIDs::thunderBolts,       std::round(rnd(1.0f, 5.0f)));
+    setVal(ParamIDs::thunderThresh,      rnd(0.15f, 0.75f));
+
+    setVal(ParamIDs::fireHeight,         rnd(0.3f, 1.0f));
+    setVal(ParamIDs::fireTurbulence,     rnd(0.3f, 1.3f));
+    setVal(ParamIDs::fireContrast,       rnd(0.6f, 1.8f));
+
+    setVal(ParamIDs::glitchBlock,        rnd(0.08f, 0.6f));
+    setVal(ParamIDs::glitchRGB,          rnd(0.2f, 1.2f));
+    setVal(ParamIDs::glitchSpeed,        rnd(0.3f, 2.0f));
+    setVal(ParamIDs::glitchHue,          rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::smearDirection,     rnd(0.0f, 1.0f));
+    setVal(ParamIDs::smearLength,        rnd(0.15f, 0.8f));
+    setVal(ParamIDs::smearHue,           rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::warpScale,          rnd(1.0f, 6.0f));
+    setVal(ParamIDs::warpSpeed,          rnd(0.2f, 2.0f));
+    setVal(ParamIDs::warpHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::turbScale,          rnd(2.0f, 12.0f));
+    setVal(ParamIDs::turbOctaves,        std::round(rnd(2.0f, 5.0f)));
+    setVal(ParamIDs::turbSpeed,          rnd(0.3f, 2.0f));
+    setVal(ParamIDs::turbHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::lensStrength,       rnd(-0.8f, 0.8f));
+    setVal(ParamIDs::lensChromatic,      maybe(0.0f, 0.8f, 0.5f));
+    setVal(ParamIDs::lensHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::kaleidoSegments,    std::round(rnd(3.0f, 16.0f)));
+    setVal(ParamIDs::kaleidoRotation,    rnd(0.0f, 1.0f));
+    setVal(ParamIDs::kaleidoZoom,        rnd(0.7f, 2.0f));
+    setVal(ParamIDs::kaleidoHue,         rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::trailsDecay,        rnd(0.6f, 0.96f));
+
+    setVal(ParamIDs::laserHue,           rnd(0.0f, 1.0f));
+    setVal(ParamIDs::bezierHue,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::lightLeaksHue,      rnd(0.0f, 1.0f));
+    setVal(ParamIDs::cloudsHue,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::wireframeHue,       rnd(0.0f, 1.0f));
+    setVal(ParamIDs::thunderHue,         rnd(0.0f, 1.0f));
+    setVal(ParamIDs::fireHue,            rnd(0.0f, 1.0f));
+    setVal(ParamIDs::solarizeHueShift,   rnd(0.0f, 1.0f));
+    setVal(ParamIDs::heatMapHue,         rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::masterBrightness,   rnd(0.85f, 1.35f));
+    setVal(ParamIDs::masterHue,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::masterContrast,     rnd(0.8f, 1.5f));
+    setVal(ParamIDs::masterSaturation,   rnd(0.7f, 1.5f));
+    setVal(ParamIDs::reactSensitivity,   rnd(0.5f, 2.2f));
+    setVal(ParamIDs::sceneRotateX,       rnd(-0.4f, 0.4f));
+    setVal(ParamIDs::sceneRotateY,       rnd(-0.4f, 0.4f));
+    setVal(ParamIDs::sceneRotateZ,       rnd(-0.6f, 0.6f));
+
+    statusLabel.setText("Randomized parameters", juce::dontSendNotification);
+}
+
+void AudioSyncVisualizerEditor::savePresetToFile()
+{
+    fileChooser = std::make_unique<juce::FileChooser>(
+        "Save Preset",
+        juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("MyVisualizer.avsynchpreset"),
+        "*.avsynchpreset");
+
+    auto chooserFlags = juce::FileBrowserComponent::saveMode
+                      | juce::FileBrowserComponent::canSelectFiles
+                      | juce::FileBrowserComponent::warnAboutOverwriting;
+
+    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc)
+    {
+        auto file = fc.getResult();
+        if (file == juce::File()) return;
+
+        if (!file.hasFileExtension("avsynchpreset"))
+            file = file.withFileExtension("avsynchpreset");
+
+        juce::MemoryBlock state;
+        proc.getStateInformation(state);
+
+        if (file.replaceWithData(state.getData(), state.getSize()))
+            statusLabel.setText("Saved preset: " + file.getFileName(), juce::dontSendNotification);
+        else
+            statusLabel.setText("Failed to save preset", juce::dontSendNotification);
+    });
+}
+
+void AudioSyncVisualizerEditor::loadPresetFromFile()
+{
+    fileChooser = std::make_unique<juce::FileChooser>(
+        "Load Preset",
+        juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+        "*.avsynchpreset");
+
+    auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (!file.existsAsFile()) return;
+
+        juce::MemoryBlock state;
+        if (!file.loadFileAsData(state))
+        {
+            statusLabel.setText("Failed to read preset file", juce::dontSendNotification);
+            return;
+        }
+
+        proc.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        statusLabel.setText("Loaded preset: " + file.getFileName(), juce::dontSendNotification);
+    });
+}
+
+void AudioSyncVisualizerEditor::initializeAll()
+{
+    // Reset every parameter to its default value
+    auto& apvts = proc.getAPVTS();
+    for (auto* p : apvts.processor.getParameters())
+    {
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*>(p))
+            rp->setValueNotifyingHost(rp->getDefaultValue());
+    }
+
+    // Clear uploaded image/GIF
+    gifFrames.clear();
+    gifDelays.clear();
+    gifFrameIndex = 0;
+    gifActive = false;
+    proc.clearUploadedImage();
+
+    statusLabel.setText("Initialized all parameters", juce::dontSendNotification);
+}
+
+void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
+{
+    g.fillAll(juce::Colour(0xff020617));
+
+    g.setColour(juce::Colour(0xff0f172a));
+    g.fillRect(0, 0, getWidth(), 92);
+    g.setColour(juce::Colour(0xff1e293b));
+    g.drawLine(0.0f, 92.0f, static_cast<float>(getWidth()), 92.0f, 1.0f);
+
+    const int meterX = 202;
+    const int meterY = 74;
+    g.setColour(juce::Colour(0xff1e293b));
+    g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY), 120.0f, 8.0f, 3.0f);
+    g.setColour(juce::Colour(0xff22d3ee));
+    g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY),
+                           std::clamp(meterRms, 0.0f, 1.0f) * 120.0f, 8.0f, 3.0f);
+
+    g.setColour(meterBeat > 0.35f ? juce::Colour(0xfff43f5e) : juce::Colour(0xff334155));
+    g.fillEllipse(static_cast<float>(meterX + 126), static_cast<float>(meterY - 1), 10.0f, 10.0f);
+}
+
+void AudioSyncVisualizerEditor::resized()
+{
+    auto area = getLocalBounds();
+    auto header = area.removeFromTop(92).reduced(10, 6);
+
+    // Row 1: brand + channel + preset + preset save/load + init
+    auto row1 = header.removeFromTop(30);
+    titleLabel.setBounds(row1.removeFromLeft(190).reduced(0, 2));
+    channelBox.setBounds(row1.removeFromLeft(170).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(8);
+    presetBox.setBounds(row1.removeFromLeft(155).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(4);
+    savePresetBtn.setBounds(row1.removeFromLeft(108).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(4);
+    loadPresetBtn.setBounds(row1.removeFromLeft(108).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(4);
+    initBtn.setBounds(row1.removeFromLeft(84).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(4);
+    randomizeBtn.setBounds(row1.removeFromLeft(96).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(4);
+    mixerTabBtn.setBounds(row1.removeFromLeft(70).withHeight(26).reduced(0, 2));
+
+    if (row1.getWidth() > 90)
+        statusLabel.setBounds(row1);
+
+    // Row 2: image/gif/export buttons
+    auto row2 = header.removeFromTop(28);
+    row2.removeFromLeft(190 + 170 + 8 + 155 + 4 + 108 + 4 + 108 + 4 + 84 + 4 + 96 + 4 + 70 + 4);
+    uploadImgBtn.setBounds(row2.removeFromLeft(98).withHeight(24).reduced(0, 2));
+    row2.removeFromLeft(4);
+    clearImgBtn.setBounds(row2.removeFromLeft(54).withHeight(24).reduced(0, 2));
+    row2.removeFromLeft(4);
+    uploadGifBtn.setBounds(row2.removeFromLeft(92).withHeight(24).reduced(0, 2));
+    row2.removeFromLeft(4);
+    clearGifBtn.setBounds(row2.removeFromLeft(78).withHeight(24).reduced(0, 2));
+    row2.removeFromLeft(4);
+    exportBtn.setBounds(row2.removeFromLeft(120).withHeight(24).reduced(0, 2));
+
+    // Right side knobs (10 rotary knobs)
+    auto knobRow = header;
+    auto placeKnob = [&knobRow](juce::Label& lbl, juce::Slider& s)
+    {
+        auto slot = knobRow.removeFromRight(44);
+        lbl.setBounds(slot.removeFromBottom(11));
+        s.setBounds(slot);
+    };
+    placeKnob(rotYLbl,     rotYSlider);
+    placeKnob(rotXLbl,     rotXSlider);
+    placeKnob(reactLbl,    reactSlider);
+    placeKnob(satLbl,      satSlider);
+    placeKnob(contrastLbl, contrastSlider);
+    placeKnob(hueLbl,      hueSlider);
+    placeKnob(brightLbl,   brightSlider);
+    placeKnob(threshLbl,   threshSlider);
+    placeKnob(smoothLbl,   smoothSlider);
+    placeKnob(gainLbl,     gainSlider);
+
+    const int panelWidth = std::clamp(getWidth() / 3, 330, 430);
+    auto rightPanel = area.removeFromRight(panelWidth);
+    controlsPanel.setBounds(rightPanel);
+    if (mixerPanel != nullptr)
+        mixerPanel->setBounds(rightPanel);
+    canvas.setBounds(area);
+}
