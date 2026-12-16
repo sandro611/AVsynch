@@ -87,7 +87,6 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pSolarizeHueShift = bind(ParamIDs::solarizeHueShift);
     pHeatMapHue       = bind(ParamIDs::heatMapHue);
 
-    // Wire up per-parameter audio-sync modulation (base pointer -> snapshot field)
     auto addSync = [this](const char* id, std::atomic<float>* basePtr, float VisualParamsSnapshot::* field)
     {
         if (const auto* d = findSyncableParam(id))
@@ -99,7 +98,7 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
         }
         else
         {
-            jassertfalse; // every sync-able param must be listed in getSyncableParams()
+            jassertfalse;
         }
     };
 
@@ -200,7 +199,7 @@ void AudioSyncVisualizerProcessor::processBlock(juce::AudioBuffer<float>& buffer
         return;
 
     if (static_cast<int>(monoScratch.size()) < numSamples)
-        return; // Real-time safety guard
+        return;
 
     auto mainBus = getBusBuffer(buffer, true, 0);
     auto scBus   = (getBusCount(true) > 1) ? getBusBuffer(buffer, true, 1) : mainBus;
@@ -217,24 +216,24 @@ void AudioSyncVisualizerProcessor::processBlock(juce::AudioBuffer<float>& buffer
 
         switch (mode)
         {
-            case 1: // Main L
-            case 6: // Sidechain L
+            case 1:
+            case 6:
                 std::copy_n(ch0, numSamples, monoScratch.data());
                 break;
 
-            case 2: // Main R
-            case 7: // Sidechain R
+            case 2:
+            case 7:
                 std::copy_n(ch1, numSamples, monoScratch.data());
                 break;
 
-            case 4: // Side (L - R)
+            case 4:
                 for (int i = 0; i < numSamples; ++i)
                     monoScratch[static_cast<size_t>(i)] = 0.5f * (ch0[i] - ch1[i]);
                 break;
 
-            case 0: // Main Stereo Mix
-            case 3: // Mid
-            case 5: // Sidechain Mix
+            case 0:
+            case 3:
+            case 5:
             default:
                 for (int i = 0; i < numSamples; ++i)
                     monoScratch[static_cast<size_t>(i)] = 0.5f * (ch0[i] + ch1[i]);
@@ -244,7 +243,6 @@ void AudioSyncVisualizerProcessor::processBlock(juce::AudioBuffer<float>& buffer
         analyzer.pushSamples(monoScratch.data(), numSamples);
     }
 
-    // Transparent pass-through: keep main output audio untouched; clear any unused extra output channels
     const int totalIn  = getTotalNumInputChannels();
     const int totalOut = getTotalNumOutputChannels();
     for (int ch = totalIn; ch < totalOut; ++ch)
@@ -330,7 +328,6 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.solarizeHueShift = ld(pSolarizeHueShift);
     s.heatMapHue       = ld(pHeatMapHue);
 
-    // ---- Per-parameter audio-sync modulation ----
     const auto metrics = analyzer.getMetrics();
     auto sourceValue = [](int src, const AudioAnalyzer::Metrics& m) -> float
     {
@@ -407,12 +404,42 @@ juce::String AudioSyncVisualizerProcessor::getUploadedImagePath() const
     return uploadedImagePath;
 }
 
+// ---- Video upload ----
+void AudioSyncVisualizerProcessor::setUploadedVideo(const juce::File& videoFile)
+{
+    {
+        const juce::ScopedLock sl(videoLock);
+        uploadedVideoFile = videoFile;
+    }
+    videoFileExists.store(videoFile.existsAsFile(), std::memory_order_release);
+}
+
+void AudioSyncVisualizerProcessor::clearUploadedVideo()
+{
+    {
+        const juce::ScopedLock sl(videoLock);
+        uploadedVideoFile = juce::File();
+    }
+    videoFileExists.store(false, std::memory_order_release);
+}
+
+juce::File AudioSyncVisualizerProcessor::getUploadedVideoFile() const
+{
+    const juce::ScopedLock sl(videoLock);
+    return uploadedVideoFile;
+}
+
 void AudioSyncVisualizerProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     {
         const juce::ScopedLock sl(imageLock);
         state.setProperty("uploadedImagePath", uploadedImagePath, nullptr);
+    }
+    {
+        const juce::ScopedLock sl(videoLock);
+        if (uploadedVideoFile.existsAsFile())
+            state.setProperty("uploadedVideoPath", uploadedVideoFile.getFullPathName(), nullptr);
     }
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
@@ -424,7 +451,8 @@ void AudioSyncVisualizerProcessor::setStateInformation(const void* data, int siz
     if (xml != nullptr && xml->hasTagName(apvts.state.getType()))
     {
         auto tree = juce::ValueTree::fromXml(*xml);
-        const auto savedPath = tree.getProperty("uploadedImagePath").toString();
+        const auto savedPath  = tree.getProperty("uploadedImagePath").toString();
+        const auto savedVideo = tree.getProperty("uploadedVideoPath").toString();
         apvts.replaceState(tree);
 
         if (savedPath.isNotEmpty())
@@ -436,6 +464,13 @@ void AudioSyncVisualizerProcessor::setStateInformation(const void* data, int siz
                 if (loaded.isValid())
                     setUploadedImage(loaded, savedPath);
             }
+        }
+
+        if (savedVideo.isNotEmpty())
+        {
+            juce::File f(savedVideo);
+            if (f.existsAsFile())
+                setUploadedVideo(f);
         }
     }
 }
