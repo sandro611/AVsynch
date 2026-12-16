@@ -11,7 +11,6 @@ MixerPanel::MixerPanel(juce::AudioProcessorValueTreeState& state)
 
     using namespace ParamIDs;
 
-    // Effect mix strips — one per mix param
     addStrip(laserAmount,      "Laser",       juce::Colour(0xff22d3ee));
     addStrip(bezierAmount,     "Bezier",      juce::Colour(0xff22d3ee));
     addStrip(wireframeAmount,  "Wireframe",   juce::Colour(0xff22d3ee));
@@ -31,7 +30,6 @@ MixerPanel::MixerPanel(juce::AudioProcessorValueTreeState& state)
     addStrip(lensAmount,       "Lens",        juce::Colour(0xff22d3ee));
     addStrip(kaleidoAmount,    "Kaleido",     juce::Colour(0xff22d3ee));
 
-    // Master output
     masterLabel.setText("Master", juce::dontSendNotification);
     masterLabel.setFont(juce::FontOptions(12.0f));
     masterLabel.setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
@@ -52,8 +50,9 @@ MixerPanel::MixerPanel(juce::AudioProcessorValueTreeState& state)
     initBtn.onClick = [this]
     {
         for (auto& s : strips)
-            if (auto* p = apvts.getParameter(s.slider.getName()))
-                p->setValueNotifyingHost(p->getDefaultValue());
+            if (s.slider != nullptr)
+                if (auto* p = apvts.getParameter(s.slider->getName()))
+                    p->setValueNotifyingHost(p->getDefaultValue());
     };
     addAndMakeVisible(initBtn);
 }
@@ -61,22 +60,25 @@ MixerPanel::MixerPanel(juce::AudioProcessorValueTreeState& state)
 void MixerPanel::addStrip(const char* id, const juce::String& name, juce::Colour accent)
 {
     Strip s;
-    s.label.setText(name, juce::dontSendNotification);
-    s.label.setFont(juce::FontOptions(11.5f));
-    s.label.setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
-    addAndMakeVisible(s.label);
 
-    s.slider.setSliderStyle(juce::Slider::LinearHorizontal);
-    s.slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 18);
-    s.slider.setColour(juce::Slider::trackColourId, accent.withAlpha(0.75f));
-    s.slider.setColour(juce::Slider::thumbColourId, accent.brighter(0.25f));
-    s.slider.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff1e293b));
-    s.slider.setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
-    s.slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    s.slider.setName(id);
-    addAndMakeVisible(s.slider);
+    s.label = std::make_unique<juce::Label>();
+    s.label->setText(name, juce::dontSendNotification);
+    s.label->setFont(juce::FontOptions(11.5f));
+    s.label->setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
+    addAndMakeVisible(*s.label);
 
-    s.attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, id, s.slider);
+    s.slider = std::make_unique<juce::Slider>();
+    s.slider->setSliderStyle(juce::Slider::LinearHorizontal);
+    s.slider->setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 18);
+    s.slider->setColour(juce::Slider::trackColourId, accent.withAlpha(0.75f));
+    s.slider->setColour(juce::Slider::thumbColourId, accent.brighter(0.25f));
+    s.slider->setColour(juce::Slider::backgroundColourId, juce::Colour(0xff1e293b));
+    s.slider->setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+    s.slider->setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    s.slider->setName(id);
+    addAndMakeVisible(*s.slider);
+
+    s.attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, id, *s.slider);
 
     strips.push_back(std::move(s));
 }
@@ -94,7 +96,6 @@ void MixerPanel::resized()
     titleLabel.setBounds(area.removeFromTop(22));
     area.removeFromTop(4);
 
-    // Two columns of strips
     auto masterArea = area.removeFromBottom(56);
     masterArea.removeFromTop(8);
     auto masterRow = masterArea.removeFromTop(22);
@@ -119,8 +120,10 @@ void MixerPanel::resized()
             colW,
             rowH).reduced(2, 0);
 
-        s.label.setBounds(rowArea.removeFromLeft(66));
-        s.slider.setBounds(rowArea);
+        if (s.label != nullptr)
+            s.label->setBounds(rowArea.removeFromLeft(66));
+        if (s.slider != nullptr)
+            s.slider->setBounds(rowArea);
         ++idx;
     }
 }
