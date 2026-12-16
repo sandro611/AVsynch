@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <algorithm>
 
 AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     : AudioProcessor(BusesProperties()
@@ -330,8 +331,6 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.heatMapHue       = ld(pHeatMapHue);
 
     // ---- Per-parameter audio-sync modulation ----
-    // When a row's Sync toggle is on, the chosen audio source (Bass/Mid/High/RMS/Peak/Beat)
-    // pushes the parameter from its slider value towards its maximum, scaled by Sync Depth.
     const auto metrics = analyzer.getMetrics();
     auto sourceValue = [](int src, const AudioAnalyzer::Metrics& m) -> float
     {
@@ -347,16 +346,16 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
         }
     };
 
-    const float depth = juce::juceLimit(0.0f, 1.0f, s.syncDepth);
+    const float depth = std::clamp(s.syncDepth, 0.0f, 1.0f);
     for (const auto& sp : syncSpecs)
     {
         if (sp.syncOn->load(std::memory_order_relaxed) < 0.5f)
             continue;
 
         const int srcIdx = static_cast<int>(sp.src->load(std::memory_order_relaxed) + 0.5f);
-        const float sig  = juce::juceLimit(0.0f, 1.0f, sourceValue(srcIdx, metrics));
+        const float sig  = std::clamp(sourceValue(srcIdx, metrics), 0.0f, 1.0f);
         float v = (s.*sp.field) + (sp.maxV - (s.*sp.field)) * sig * depth;
-        (s.*sp.field) = juce::juceLimit(sp.minV, sp.maxV, v);
+        (s.*sp.field) = std::clamp(v, sp.minV, sp.maxV);
     }
 
     return s;
