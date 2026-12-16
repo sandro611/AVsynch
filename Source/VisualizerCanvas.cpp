@@ -290,6 +290,12 @@ void VisualizerCanvas::renderOpenGL()
         sceneShader->setUniform("u_turbHue", params.turbHue);
         sceneShader->setUniform("u_lens", params.lensAmount, params.lensStrength, params.lensChromatic, params.lensHue);
 
+        sceneShader->setUniform("u_decon", params.deconAmount, params.deconBlock, params.deconJitter, params.deconColor);
+        sceneShader->setUniform("u_deconHue", params.deconHue);
+        sceneShader->setUniform("u_mask", params.maskAmount, params.maskShape, params.maskSize, params.maskFeather);
+        sceneShader->setUniform("u_maskX", params.maskInvert, params.maskHue);
+        sceneShader->setUniform("u_wireWave", params.wireWaveAmount, params.wireWaveFreq, params.wireWaveSpeed);
+
         sceneShader->setUniform("u_laserContrast", params.laserContrast);
         sceneShader->setUniform("u_laserColor",    params.laserColorPick);
         sceneShader->setUniform("u_bezierContrast",params.bezierContrast);
