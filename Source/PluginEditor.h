@@ -19,6 +19,8 @@ public:
 private:
     void timerCallback() override;
     void openImageChooser();
+    void openVideoChooser();
+    void updateVideoFrame();
     void applyPreset(int presetId);
 
     AudioSyncVisualizerProcessor& proc;
@@ -26,7 +28,6 @@ private:
     VisualizerCanvas canvas;
     EffectControlsPanel controlsPanel;
 
-    // Top control bar
     juce::Label titleLabel { {}, "AUDIOSYNC VISUALIZER" };
     juce::ComboBox channelBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> channelAttach;
@@ -34,6 +35,11 @@ private:
     juce::ComboBox presetBox;
     juce::TextButton uploadImgBtn { "Load Image..." };
     juce::TextButton clearImgBtn  { "Clear" };
+    juce::TextButton uploadVidBtn { "Load MP4..." };
+    juce::TextButton clearVidBtn  { "Clear Video" };
+    juce::TextButton exportBtn    { "Export 1024 MP4" };
+
+    juce::Label statusLabel;
 
     juce::Label gainLbl   { {}, "Gain" },   smoothLbl { {}, "Smooth" },
                 threshLbl { {}, "Beat" },   brightLbl { {}, "Bright" }, hueLbl { {}, "Hue" };
@@ -43,6 +49,8 @@ private:
         gainAttach, smoothAttach, threshAttach, brightAttach, hueAttach;
 
     std::unique_ptr<juce::FileChooser> fileChooser;
+    std::unique_ptr<juce::VideoComponent> videoPlayer;
+
     float meterRms = 0.0f;
     float meterBeat = 0.0f;
 
