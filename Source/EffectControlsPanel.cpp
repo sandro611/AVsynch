@@ -125,26 +125,7 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
     const juce::Colour cAmber (0xfffbbf24);
     const juce::Colour cViolet(0xffa78bfa);
 
-    addCard(1, "1. Laser",          cCyan,   laserAmount,      "Mix",        laserSpeed,       "Speed",     laserSpread,      "Spread");
-    addCard(1, "2. Bezier Curve",   cCyan,   bezierAmount,     "Mix",        bezierThickness,  "Glow",      bezierHarmonics,  "Curves");
-    addCard(1, "5. Geometry",       cPink,   geometryAmount,   "Mix",        geometrySides,    "Sides",     geometrySpin,     "Spin");
-    addCard(1, "11. Wireframe",     cCyan,   wireframeAmount,  "Mix",        wireframeDensity, "Grid",      wireframeTilt,    "Tilt");
-
-    addCard(2, "6. Clouds",         cViolet, cloudsAmount,     "Mix",        cloudsDensity,    "Density",   cloudsSpeed,      "Speed");
-    addCard(2, "12. Thunder",       cCyan,   thunderAmount,    "Mix",        thunderBolts,     "Bolts",     thunderThresh,    "Trigger");
-    addCard(2, "13. Fire",          cAmber,  fireAmount,       "Mix",        fireHeight,       "Height",    fireTurbulence,   "Turbulence");
-    addCard(2, "14. Ripple",        cViolet, rippleAmount,     "Mix",        rippleFreq,       "Frequency", rippleSpeed,      "Speed");
-    addCard(2, "4. Light Leaks",    cAmber,  lightLeaksAmount, "Mix",        lightLeaksWarmth, "Warmth",    lightLeaksSpeed,  "Speed");
-    addCard(2, "3. Grains",         cPink,   grainsAmount,     "Mix",        grainsSize,       "Density",   grainsSpeed,      "Sparkle");
-
-    addCard(3, "7. Uploaded Image", cAmber,  imageAmount,      "Mix",        imageScale,       "Zoom",      imageWarp,        "Audio Warp");
-    addCard(3, "10. Depth Map DOF", cViolet, dofAmount,        "Blur Mix",   dofFocalDepth,    "Focal Plane",dofAperture,     "Aperture");
-    addCard(3, "8. Solarize",       cPink,   solarizeAmount,   "Mix",        solarizeThresh,   "Threshold", solarizeHue,      "Hue Shift");
-    addCard(3, "9. Heat Map",       cAmber,  heatMapAmount,    "Mix",        heatMapSens,      "Sensitivity",heatMapPalette,  "Palette");
-
-    addCard(3, "15. Trails",        cCyan,   trailsAmount,     "Mix",        trailsDecay,      "Decay",     trailsDecay,      "Decay");
-
-      // Category 1: Beams & Geo
+    // Category 1: Beams & Geo
     addCard(1, "1. Laser",          cCyan,   laserAmount,      "Mix",        laserSpeed,       "Speed",     laserSpread,      "Spread");
     addCard(1, "2. Bezier Curve",   cCyan,   bezierAmount,     "Mix",        bezierThickness,  "Glow",      bezierHarmonics,  "Curves");
     addCard(1, "5. Geometry 3D",    cPink,   geometryAmount,   "Mix",        geometrySides,    "Detail",    geometrySpin,     "Spin");
@@ -166,14 +147,14 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
 
     addCard(3, "15. Trails",        cCyan,   trailsAmount,     "Mix",        trailsDecay,      "Decay",     trailsDecay,      "Decay");
 
-      // Extra cards exposing the new options (category 3 = Post-FX)
-    addCard(3, "16. Laser Contrast", cCyan,  laserContrast, "Contrast", laserColorPick, "Colour", laserAmount, "Mix");
-    addCard(3, "17. Bezier Contrast",cCyan,  bezierContrast,"Contrast", bezierAmount,   "Mix",    bezierThickness, "Glow");
-    addCard(3, "18. Clouds Extra",   cViolet,cloudsSharpness,"Sharpness", cloudsColorMix, "Colour Mix", cloudsLayers, "Layers");
-    addCard(3, "19. Clouds Contrast",cViolet,cloudsContrast,"Contrast", cloudsAmount,   "Mix",    cloudsDensity,   "Density");
-    addCard(3, "20. Image Contrast", cAmber, imageContrast,  "Contrast", imageSaturation, "Saturation", imageBlur, "Blur");
-    addCard(3, "21. Image FX",       cAmber, imageEdgeGlow,  "Edge Glow", imageInvert,   "Invert", imageTint,       "Tint");
-    addCard(3, "22. Fire Contrast",  cAmber, fireContrast,   "Contrast", fireAmount,     "Mix",    fireHeight,      "Height");
+    // Extra cards exposing the new options (category 3 = Post-FX)
+    addCard(3, "16. Laser Contrast", cCyan,  laserContrast,   "Contrast",   laserColorPick,   "Colour",    laserAmount,      "Mix");
+    addCard(3, "17. Bezier Contrast",cCyan,  bezierContrast,  "Contrast",   bezierAmount,     "Mix",       bezierThickness,  "Glow");
+    addCard(3, "18. Clouds Extra",   cViolet,cloudsSharpness, "Sharpness",  cloudsColorMix,   "Colour Mix",cloudsLayers,     "Layers");
+    addCard(3, "19. Clouds Contrast",cViolet,cloudsContrast,  "Contrast",   cloudsAmount,     "Mix",       cloudsDensity,    "Density");
+    addCard(3, "20. Image Contrast", cAmber, imageContrast,   "Contrast",   imageSaturation,  "Saturation",imageBlur,        "Blur");
+    addCard(3, "21. Image FX",       cAmber, imageEdgeGlow,   "Edge Glow",  imageInvert,      "Invert",    imageTint,        "Tint");
+    addCard(3, "22. Fire Contrast",  cAmber, fireContrast,    "Contrast",   fireAmount,       "Mix",       fireHeight,       "Height");
 
     viewport.setViewedComponent(&cardsContainer, false);
     viewport.setScrollBarsShown(true, false);
