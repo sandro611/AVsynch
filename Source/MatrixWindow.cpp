@@ -8,13 +8,6 @@ MatrixWindow::MatrixWindow(AudioSyncVisualizerProcessor& processor)
     setOpaque(true);
     buildNodes();
 
-    addPatchBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0284c7));
-    addPatchBtn.onClick = [this]
-    {
-        if (pendingSrc < 0) return;
-    };
-    addAndMakeVisible(addPatchBtn);
-
     modeBox.addItemList({ "AM", "FM", "Ring", "Invert", "Warp", "Colourize" }, 1);
     modeBox.setSelectedId(1);
     modeBox.onChange = [this] { mode = modeBox.getSelectedItemIndex(); };
@@ -31,8 +24,18 @@ MatrixWindow::MatrixWindow(AudioSyncVisualizerProcessor& processor)
     depthSlider.onValueChange = [this] { depth = static_cast<float>(depthSlider.getValue()); };
     addAndMakeVisible(depthSlider);
 
+    hintLabel.setText("Right-click source node, then Cmd-click destination to patch. Left-drag to move.",
+                      juce::dontSendNotification);
+    hintLabel.setFont(juce::FontOptions(10.0f));
+    hintLabel.setColour(juce::Label::textColourId, juce::Colour(0xff94a3b8));
+    addAndMakeVisible(hintLabel);
+
     nodeValues.assign(nodes.size(), 0.0f);
     nodeModulated.assign(nodes.size(), 0.0f);
+
+    // Put the window on the desktop so it can actually be seen / interacted with
+    addToDesktop(juce::ComponentPeer::windowHasTitleBar | juce::ComponentPeer::windowHasCloseButton);
+    setVisible(true);
 
     startTimerHz(30);
 }
@@ -40,6 +43,7 @@ MatrixWindow::MatrixWindow(AudioSyncVisualizerProcessor& processor)
 MatrixWindow::~MatrixWindow()
 {
     stopTimer();
+    removeFromDesktop();
 }
 
 void MatrixWindow::buildNodes()
@@ -127,6 +131,23 @@ void MatrixWindow::paint(juce::Graphics& g)
     paintGrid(g);
     paintCables(g);
     paintNodes(g);
+
+    // Pending cable preview
+    if (pendingSrc >= 0)
+    {
+        const int w = gridCols * cellSize;
+        const int h = gridRows * cellSize;
+        const int ox = (getWidth() - w) / 2;
+        const int oy = (getHeight() - h) / 2 + 20;
+
+        const auto& n = nodes[static_cast<size_t>(pendingSrc)];
+        const juce::Point<float> a(
+            static_cast<float>(ox) + (n.x + n.gridW * 0.5f) * cellSize,
+            static_cast<float>(oy) + (n.y + n.gridH * 0.5f) * cellSize);
+
+        g.setColour(juce::Colour(0xfff59e0b).withAlpha(0.8f));
+        g.drawLine(a.x, a.y, pendingEnd.x, pendingEnd.y, 2.0f);
+    }
 }
 
 void MatrixWindow::paintGrid(juce::Graphics& g)
@@ -231,10 +252,10 @@ void MatrixWindow::paintCables(juce::Graphics& g)
 
 void MatrixWindow::resized()
 {
-    addPatchBtn.setBounds(getWidth() - 320, 8, 90, 24);
     modeBox.setBounds(getWidth() - 224, 8, 90, 24);
     depthLbl.setBounds(getWidth() - 130, 8, 40, 24);
     depthSlider.setBounds(getWidth() - 90, 8, 82, 24);
+    hintLabel.setBounds(10, 8, getWidth() - 240, 24);
 }
 
 void MatrixWindow::mouseDown(const juce::MouseEvent& e)
@@ -257,6 +278,7 @@ void MatrixWindow::mouseDown(const juce::MouseEvent& e)
             {
                 pendingSrc = static_cast<int>(i);
                 pendingEnd = e.position;
+                repaint();
                 return;
             }
             else if (e.mods.isCommandDown())
@@ -270,6 +292,7 @@ void MatrixWindow::mouseDown(const juce::MouseEvent& e)
                     p.depth = depth;
                     patches.push_back(p);
                     pendingSrc = -1;
+                    repaint();
                 }
                 return;
             }
