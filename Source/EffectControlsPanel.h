@@ -25,6 +25,11 @@ private:
         juce::Label label;
         juce::Slider slider;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
+
+        juce::TextButton syncBtn { "SYNC" };
+        juce::ComboBox srcBox;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttach;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> srcAttach;
     };
 
     juce::String cardTitle;
@@ -40,9 +45,9 @@ public:
     void resized() override;
 
 private:
-    void setCategoryFilter(int categoryIndex); // 0=All, 1=Generators, 2=Atmosphere & 3D, 3=Image & Post-FX
+    void setCategoryFilter(int categoryIndex);
 
-    juce::TextButton tabAll { "All (14)" };
+    juce::TextButton tabAll { "All (16)" };
     juce::TextButton tabGen { "Beams & Geo" };
     juce::TextButton tabAtm { "Atmosphere & 3D" };
     juce::TextButton tabImg { "Image & Post-FX" };
@@ -52,7 +57,7 @@ private:
 
     struct CardEntry
     {
-        int category; // 1, 2, or 3
+        int category;
         std::unique_ptr<EffectCard> card;
     };
     std::vector<CardEntry> cards;
