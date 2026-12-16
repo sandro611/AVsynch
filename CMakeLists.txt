@@ -41,7 +41,8 @@ target_sources(AudioSyncVisualizer
         Source/AudioAnalyzer.cpp
         Source/EffectControlsPanel.cpp
         Source/GifDecoder.cpp
-        Source/MixerPanel.cpp         
+        Source/MixerPanel.cpp
+        Source/MatrixWindow.cpp       
         Source/PluginEditor.cpp
         Source/PluginProcessor.cpp
         Source/VisualizerCanvas.cpp
