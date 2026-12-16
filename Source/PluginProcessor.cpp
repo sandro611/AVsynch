@@ -19,6 +19,9 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pMasterHue        = bind(ParamIDs::masterHue);
     pSyncDepth        = bind(ParamIDs::syncDepth);
 
+    pTrailsAmount     = bind(ParamIDs::trailsAmount);
+    pTrailsDecay      = bind(ParamIDs::trailsDecay);
+
     pLaserAmount      = bind(ParamIDs::laserAmount);
     pLaserSpeed       = bind(ParamIDs::laserSpeed);
     pLaserSpread      = bind(ParamIDs::laserSpread);
@@ -101,6 +104,9 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
             jassertfalse;
         }
     };
+
+    addSync(ParamIDs::trailsAmount,     pTrailsAmount,     &VisualParamsSnapshot::trailsAmount);
+    addSync(ParamIDs::trailsDecay,      pTrailsDecay,      &VisualParamsSnapshot::trailsDecay);
 
     addSync(ParamIDs::laserAmount,      pLaserAmount,      &VisualParamsSnapshot::laserAmount);
     addSync(ParamIDs::laserSpeed,       pLaserSpeed,       &VisualParamsSnapshot::laserSpeed);
@@ -260,6 +266,9 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.masterHue        = ld(pMasterHue);
     s.syncDepth        = ld(pSyncDepth);
 
+    s.trailsAmount     = ld(pTrailsAmount);
+    s.trailsDecay      = ld(pTrailsDecay);
+
     s.laserAmount      = ld(pLaserAmount);
     s.laserSpeed       = ld(pLaserSpeed);
     s.laserSpread      = ld(pLaserSpread);
@@ -404,7 +413,6 @@ juce::String AudioSyncVisualizerProcessor::getUploadedImagePath() const
     return uploadedImagePath;
 }
 
-// ---- Video upload ----
 void AudioSyncVisualizerProcessor::setUploadedVideo(const juce::File& videoFile)
 {
     {
