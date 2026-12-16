@@ -50,23 +50,6 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     clearImgBtn.onClick = [this] { proc.clearUploadedImage(); };
     addAndMakeVisible(clearImgBtn);
 
-    uploadVidBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0284c7));
-    uploadVidBtn.onClick = [this] { openVideoChooser(); };
-    addAndMakeVisible(uploadVidBtn);
-
-    clearVidBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff334155));
-    clearVidBtn.onClick = [this]
-    {
-        proc.clearUploadedVideo();
-        proc.clearUploadedImage();
-        if (videoPlayer != nullptr)
-        {
-            videoPlayer->setVisible(false);
-            videoPlayer->closeVideo();
-        }
-    };
-    addAndMakeVisible(clearVidBtn);
-
     exportBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff16a34a));
     exportBtn.onClick = [this]
     {
@@ -112,10 +95,6 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     setupTopKnob(brightLbl, brightSlider, brightAttach, ParamIDs::masterBrightness);
     setupTopKnob(hueLbl,    hueSlider,    hueAttach,    ParamIDs::masterHue);
 
-    videoPlayer = std::make_unique<juce::VideoComponent>();
-    videoPlayer->setVisible(false);
-    addChildComponent(*videoPlayer);
-
     startTimerHz(30);
 }
 
@@ -131,8 +110,6 @@ void AudioSyncVisualizerEditor::timerCallback()
     const auto& analyzer = proc.getAudioAnalyzer();
     meterRms  = analyzer.getAtomicRMS();
     meterBeat = analyzer.getAtomicBeat();
-
-    updateVideoFrame();
 
     if (canvas.isExporting())
         statusLabel.setText("Exporting 1024x1024 MP4...", juce::dontSendNotification);
@@ -161,48 +138,6 @@ void AudioSyncVisualizerEditor::openImageChooser()
                 proc.setUploadedImage(img, file.getFullPathName());
         }
     });
-}
-
-void AudioSyncVisualizerEditor::openVideoChooser()
-{
-    fileChooser = std::make_unique<juce::FileChooser>(
-        "Select MP4 Video",
-        juce::File::getSpecialLocation(juce::File::userMoviesDirectory),
-        "*.mp4;*.mov;*.m4v");
-
-    auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
-    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc)
-    {
-        const auto file = fc.getResult();
-        if (file.existsAsFile())
-        {
-            proc.setUploadedVideo(file);
-            statusLabel.setText("Loaded video: " + file.getFileName(), juce::dontSendNotification);
-        }
-    });
-}
-
-void AudioSyncVisualizerEditor::updateVideoFrame()
-{
-    if (!proc.hasUploadedVideo() || videoPlayer == nullptr)
-        return;
-
-    const auto file = proc.getUploadedVideoFile();
-    if (file != videoPlayer->getVideoFile())
-    {
-        videoPlayer->load(file);
-        videoPlayer->setVisible(true);
-    }
-
-    if (videoPlayer->getWidth() > 0 && videoPlayer->getHeight() > 0)
-    {
-        juce::Image frame(juce::Image::ARGB, videoPlayer->getWidth(), videoPlayer->getHeight(), true);
-        {
-            juce::Graphics g(frame);
-            videoPlayer->paintEntireComponent(g, true);
-        }
-        proc.setUploadedImage(frame, file.getFullPathName());
-    }
 }
 
 void AudioSyncVisualizerEditor::applyPreset(int presetId)
@@ -297,10 +232,6 @@ void AudioSyncVisualizerEditor::resized()
     uploadImgBtn.setBounds(header.removeFromLeft(98).withHeight(26));
     header.removeFromLeft(4);
     clearImgBtn.setBounds(header.removeFromLeft(54).withHeight(26));
-    header.removeFromLeft(4);
-    uploadVidBtn.setBounds(header.removeFromLeft(98).withHeight(26));
-    header.removeFromLeft(4);
-    clearVidBtn.setBounds(header.removeFromLeft(80).withHeight(26));
     header.removeFromLeft(4);
     exportBtn.setBounds(header.removeFromLeft(120).withHeight(26));
 
