@@ -1,35 +1,53 @@
-name: Build Windows x64 VST3 & Standalone
+name: Build Windows x64
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+
   pull_request:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+
   workflow_dispatch:
 
 jobs:
-  build-windows-x64:
+  build:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Configure CMake (Visual Studio x64)
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - name: Configure CMake
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64
 
       - name: Build Release
-        run: cmake --build build --config Release --parallel
+        run: |
+          cmake --build build --config Release
 
-      - name: Package Artifacts
+      - name: Collect Artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist
-          Copy-Item -Recurse "build/AudioSyncVisualizer_artefacts/Release/VST3/AudioSyncVisualizer.vst3" "dist/AudioSyncVisualizer.vst3"
-          Copy-Item "build/AudioSyncVisualizer_artefacts/Release/Standalone/AudioSyncVisualizer.exe" "dist/AudioSyncVisualizer.exe"
 
-      - name: Upload Windows x64 Artifacts
+          Get-ChildItem build -Recurse
+
+          $vst3 = Get-ChildItem build -Recurse -Filter "*.vst3" | Select-Object -First 1
+          if ($vst3) {
+            Copy-Item $vst3.FullName dist -Recurse -Force
+          }
+
+          $exe = Get-ChildItem build -Recurse -Filter "*.exe" | Where-Object { $_.Name -ne "cmake.exe" } | Select-Object -First 1
+          if ($exe) {
+            Copy-Item $exe.FullName dist -Force
+          }
+
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: AudioSyncVisualizer-Windows-x64
-          path: dist/
+          path: dist
