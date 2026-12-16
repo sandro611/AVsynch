@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AudioSyncVisualizer VERSION 1.0.0 LANGUAGES C CXX)
+project(AudioSyncVisualizer VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,47 +19,10 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(AudioSyncVisualizer
     COMPANY_NAME "AudioSyncDSP"
     BUNDLE_ID "com.audiosyncdsp.audiosyncvisualizer"
+
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE Asyn
-    PLUGIN_CODE Asvz
-    FORMATS VST3 Standalone
-    PRODUCT_NAME "AudioSyncVisualizer"
-)
 
-target_sources(AudioSyncVisualizer
-    PRIVATE
-        Source/AudioAnalyzer.cpp
-        Source/EffectControlsPanel.cpp
-        Source/PluginEditor.cpp
-        Source/PluginProcessor.cpp
-        Source/VisualizerCanvas.cpp
-)
-
-target_compile_definitions(AudioSyncVisualizer
-    PUBLIC
-        JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
-        JUCE_VST3_CAN_REPLACE_VST2=0
-        JUCE_DISPLAY_SPLASH_SCREEN=0
-        NOMINMAX
-)
-
-target_link_libraries(AudioSyncVisualizer
-    PRIVATE
-        juce::juce_audio_utils
-        juce::juce_dsp
-        juce::juce_gui_extra
-        juce::juce_opengl
-    PUBLIC
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_warning_flags
-)
-
-if(MSVC)
-    target_compile_options(AudioSyncVisualizer PRIVATE /bigobj)
-endif()
+   
