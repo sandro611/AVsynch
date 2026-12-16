@@ -105,6 +105,10 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     };
     addAndMakeVisible(mixerTabBtn);
 
+    matrixBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff7c3aed));
+    matrixBtn.onClick = [this] { openMatrixWindow(); };
+    addAndMakeVisible(matrixBtn);
+
     exportBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff16a34a));
     exportBtn.onClick = [this]
     {
@@ -163,6 +167,8 @@ AudioSyncVisualizerEditor::~AudioSyncVisualizerEditor()
     stopTimer();
     if (canvas.isExporting())
         canvas.endExport();
+    if (matrixWindow != nullptr)
+        matrixWindow->setVisible(false);
 }
 
 void AudioSyncVisualizerEditor::timerCallback()
@@ -173,13 +179,16 @@ void AudioSyncVisualizerEditor::timerCallback()
 
     updateGifFrame();
 
+    if (matrixWindow != nullptr && matrixWindow->isVisible())
+        matrixWindow->applyMatrixModulation();
+
     if (canvas.isExporting())
         statusLabel.setText("Exporting 1024x1024 MP4...", juce::dontSendNotification);
     else if (statusLabel.getText() == "Exporting 1024x1024 MP4 (10s)..."
           || statusLabel.getText() == "Exporting 1024x1024 MP4...")
         statusLabel.setText("Exported: " + canvas.getLastExportFile().getFullPathName(), juce::dontSendNotification);
 
-    repaint(0, 0, getWidth(), 64);
+    repaint(0, 0, getWidth(), 92);
 }
 
 void AudioSyncVisualizerEditor::openImageChooser()
@@ -253,6 +262,22 @@ void AudioSyncVisualizerEditor::updateGifFrame()
     gifFrameIndex = (gifFrameIndex + 1) % static_cast<int>(gifFrames.size());
     gifNextFrameMs = now + gifDelays[static_cast<size_t>(gifFrameIndex)];
     proc.setUploadedImage(gifFrames[static_cast<size_t>(gifFrameIndex)], {});
+}
+
+void AudioSyncVisualizerEditor::openMatrixWindow()
+{
+    if (matrixWindow == nullptr)
+    {
+        matrixWindow = std::make_unique<MatrixWindow>(proc);
+        matrixWindow->setSize(820, 580);
+        matrixWindow->setVisible(true);
+        matrixWindow->toFront(true);
+    }
+    else
+    {
+        matrixWindow->setVisible(true);
+        matrixWindow->toFront(true);
+    }
 }
 
 void AudioSyncVisualizerEditor::applyPreset(int presetId)
@@ -415,6 +440,23 @@ void AudioSyncVisualizerEditor::randomizeAll()
 
     setVal(ParamIDs::trailsDecay,        rnd(0.6f, 0.96f));
 
+    setVal(ParamIDs::deconAmount,        maybe(0.0f, 0.8f, 0.4f));
+    setVal(ParamIDs::deconBlock,         rnd(0.04f, 0.3f));
+    setVal(ParamIDs::deconJitter,        rnd(0.2f, 0.9f));
+    setVal(ParamIDs::deconColor,         rnd(0.0f, 1.0f));
+    setVal(ParamIDs::deconHue,           rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::maskAmount,         maybe(0.0f, 0.8f, 0.4f));
+    setVal(ParamIDs::maskShape,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::maskSize,           rnd(0.3f, 1.1f));
+    setVal(ParamIDs::maskFeather,        rnd(0.05f, 0.4f));
+    setVal(ParamIDs::maskInvert,         rnd(0.0f, 1.0f));
+    setVal(ParamIDs::maskHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::wireWaveAmount,     maybe(0.0f, 0.8f, 0.4f));
+    setVal(ParamIDs::wireWaveFreq,       rnd(0.8f, 6.0f));
+    setVal(ParamIDs::wireWaveSpeed,      rnd(0.4f, 2.5f));
+
     setVal(ParamIDs::laserHue,           rnd(0.0f, 1.0f));
     setVal(ParamIDs::bezierHue,          rnd(0.0f, 1.0f));
     setVal(ParamIDs::lightLeaksHue,      rnd(0.0f, 1.0f));
@@ -493,7 +535,6 @@ void AudioSyncVisualizerEditor::loadPresetFromFile()
 
 void AudioSyncVisualizerEditor::initializeAll()
 {
-    // Reset every parameter to its default value
     auto& apvts = proc.getAPVTS();
     for (auto* p : apvts.processor.getParameters())
     {
@@ -501,7 +542,6 @@ void AudioSyncVisualizerEditor::initializeAll()
             rp->setValueNotifyingHost(rp->getDefaultValue());
     }
 
-    // Clear uploaded image/GIF
     gifFrames.clear();
     gifDelays.clear();
     gifFrameIndex = 0;
@@ -537,7 +577,7 @@ void AudioSyncVisualizerEditor::resized()
     auto area = getLocalBounds();
     auto header = area.removeFromTop(92).reduced(10, 6);
 
-    // Row 1: brand + channel + preset + preset save/load + init
+    // Row 1: brand + channel + preset + preset save/load + init + randomize + mixer + matrix
     auto row1 = header.removeFromTop(30);
     titleLabel.setBounds(row1.removeFromLeft(190).reduced(0, 2));
     channelBox.setBounds(row1.removeFromLeft(170).withHeight(26).reduced(0, 2));
@@ -553,13 +593,15 @@ void AudioSyncVisualizerEditor::resized()
     randomizeBtn.setBounds(row1.removeFromLeft(96).withHeight(26).reduced(0, 2));
     row1.removeFromLeft(4);
     mixerTabBtn.setBounds(row1.removeFromLeft(70).withHeight(26).reduced(0, 2));
+    row1.removeFromLeft(4);
+    matrixBtn.setBounds(row1.removeFromLeft(70).withHeight(26).reduced(0, 2));
 
     if (row1.getWidth() > 90)
         statusLabel.setBounds(row1);
 
     // Row 2: image/gif/export buttons
     auto row2 = header.removeFromTop(28);
-    row2.removeFromLeft(190 + 170 + 8 + 155 + 4 + 108 + 4 + 108 + 4 + 84 + 4 + 96 + 4 + 70 + 4);
+    row2.removeFromLeft(190 + 170 + 8 + 155 + 4 + 108 + 4 + 108 + 4 + 84 + 4 + 96 + 4 + 70 + 4 + 70 + 4);
     uploadImgBtn.setBounds(row2.removeFromLeft(98).withHeight(24).reduced(0, 2));
     row2.removeFromLeft(4);
     clearImgBtn.setBounds(row2.removeFromLeft(54).withHeight(24).reduced(0, 2));
