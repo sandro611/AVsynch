@@ -8,8 +8,8 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
       controlsPanel(processor.getAPVTS())
 {
     setResizable(true, true);
-    setResizeLimits(960, 620, 2560, 1440);
-    setSize(1240, 760);
+    setResizeLimits(1100, 660, 2560, 1440);
+    setSize(1360, 780);
 
     addAndMakeVisible(canvas);
     addAndMakeVisible(controlsPanel);
@@ -89,11 +89,16 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
         att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, paramId, s);
     };
 
-    setupTopKnob(gainLbl,   gainSlider,   gainAttach,   ParamIDs::inputGain);
-    setupTopKnob(smoothLbl, smoothSlider, smoothAttach, ParamIDs::smoothing);
-    setupTopKnob(threshLbl, threshSlider, threshAttach, ParamIDs::beatThreshold);
-    setupTopKnob(brightLbl, brightSlider, brightAttach, ParamIDs::masterBrightness);
-    setupTopKnob(hueLbl,    hueSlider,    hueAttach,    ParamIDs::masterHue);
+    setupTopKnob(gainLbl,      gainSlider,      gainAttach,      ParamIDs::inputGain);
+    setupTopKnob(smoothLbl,    smoothSlider,    smoothAttach,    ParamIDs::smoothing);
+    setupTopKnob(threshLbl,    threshSlider,    threshAttach,    ParamIDs::beatThreshold);
+    setupTopKnob(brightLbl,    brightSlider,    brightAttach,    ParamIDs::masterBrightness);
+    setupTopKnob(hueLbl,       hueSlider,       hueAttach,       ParamIDs::masterHue);
+    setupTopKnob(contrastLbl,  contrastSlider,  contrastAttach,  ParamIDs::masterContrast);
+    setupTopKnob(satLbl,       satSlider,       satAttach,       ParamIDs::masterSaturation);
+    setupTopKnob(reactLbl,     reactSlider,     reactAttach,     ParamIDs::reactSensitivity);
+    setupTopKnob(rotXLbl,      rotXSlider,      rotXAttach,      ParamIDs::sceneRotateX);
+    setupTopKnob(rotYLbl,      rotYSlider,      rotYAttach,      ParamIDs::sceneRotateY);
 
     startTimerHz(30);
 }
@@ -117,7 +122,7 @@ void AudioSyncVisualizerEditor::timerCallback()
           || statusLabel.getText() == "Exporting 1024x1024 MP4...")
         statusLabel.setText("Exported: " + canvas.getLastExportFile().getFullPathName(), juce::dontSendNotification);
 
-    repaint(0, 0, getWidth(), 54);
+    repaint(0, 0, getWidth(), 64);
 }
 
 void AudioSyncVisualizerEditor::openImageChooser()
@@ -199,12 +204,12 @@ void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
     g.fillAll(juce::Colour(0xff020617));
 
     g.setColour(juce::Colour(0xff0f172a));
-    g.fillRect(0, 0, getWidth(), 54);
+    g.fillRect(0, 0, getWidth(), 64);
     g.setColour(juce::Colour(0xff1e293b));
-    g.drawLine(0.0f, 54.0f, static_cast<float>(getWidth()), 54.0f, 1.0f);
+    g.drawLine(0.0f, 64.0f, static_cast<float>(getWidth()), 64.0f, 1.0f);
 
     const int meterX = 202;
-    const int meterY = 34;
+    const int meterY = 44;
     g.setColour(juce::Colour(0xff1e293b));
     g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY), 120.0f, 8.0f, 3.0f);
     g.setColour(juce::Colour(0xff22d3ee));
@@ -218,7 +223,7 @@ void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
 void AudioSyncVisualizerEditor::resized()
 {
     auto area = getLocalBounds();
-    auto header = area.removeFromTop(54).reduced(10, 6);
+    auto header = area.removeFromTop(64).reduced(10, 6);
 
     auto leftBrand = header.removeFromLeft(190);
     titleLabel.setBounds(leftBrand.removeFromTop(24));
@@ -235,20 +240,25 @@ void AudioSyncVisualizerEditor::resized()
     header.removeFromLeft(4);
     exportBtn.setBounds(header.removeFromLeft(120).withHeight(26));
 
-    if (header.getWidth() > 80)
+    if (header.getWidth() > 90)
         statusLabel.setBounds(header);
 
     auto placeKnob = [&header](juce::Label& lbl, juce::Slider& s)
     {
-        auto slot = header.removeFromRight(52);
-        lbl.setBounds(slot.removeFromBottom(12));
+        auto slot = header.removeFromRight(44);
+        lbl.setBounds(slot.removeFromBottom(11));
         s.setBounds(slot);
     };
-    placeKnob(hueLbl,    hueSlider);
-    placeKnob(brightLbl, brightSlider);
-    placeKnob(threshLbl, threshSlider);
-    placeKnob(smoothLbl, smoothSlider);
-    placeKnob(gainLbl,   gainSlider);
+    placeKnob(rotYLbl,     rotYSlider);
+    placeKnob(rotXLbl,     rotXSlider);
+    placeKnob(reactLbl,    reactSlider);
+    placeKnob(satLbl,      satSlider);
+    placeKnob(contrastLbl, contrastSlider);
+    placeKnob(hueLbl,      hueSlider);
+    placeKnob(brightLbl,   brightSlider);
+    placeKnob(threshLbl,   threshSlider);
+    placeKnob(smoothLbl,   smoothSlider);
+    placeKnob(gainLbl,     gainSlider);
 
     const int panelWidth = std::clamp(getWidth() / 3, 330, 430);
     controlsPanel.setBounds(area.removeFromRight(panelWidth));
