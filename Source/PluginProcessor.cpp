@@ -17,6 +17,12 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pBeatThreshold    = bind(ParamIDs::beatThreshold);
     pMasterBrightness = bind(ParamIDs::masterBrightness);
     pMasterHue        = bind(ParamIDs::masterHue);
+    pMasterContrast   = bind(ParamIDs::masterContrast);
+    pMasterSaturation = bind(ParamIDs::masterSaturation);
+    pReactSensitivity = bind(ParamIDs::reactSensitivity);
+    pSceneRotateX     = bind(ParamIDs::sceneRotateX);
+    pSceneRotateY     = bind(ParamIDs::sceneRotateY);
+    pSceneRotateZ     = bind(ParamIDs::sceneRotateZ);
     pSyncDepth        = bind(ParamIDs::syncDepth);
 
     pTrailsAmount     = bind(ParamIDs::trailsAmount);
@@ -25,10 +31,13 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pLaserAmount      = bind(ParamIDs::laserAmount);
     pLaserSpeed       = bind(ParamIDs::laserSpeed);
     pLaserSpread      = bind(ParamIDs::laserSpread);
+    pLaserContrast    = bind(ParamIDs::laserContrast);
+    pLaserColorPick   = bind(ParamIDs::laserColorPick);
 
     pBezierAmount     = bind(ParamIDs::bezierAmount);
     pBezierThickness  = bind(ParamIDs::bezierThickness);
     pBezierHarmonics  = bind(ParamIDs::bezierHarmonics);
+    pBezierContrast   = bind(ParamIDs::bezierContrast);
 
     pGrainsAmount     = bind(ParamIDs::grainsAmount);
     pGrainsSize       = bind(ParamIDs::grainsSize);
@@ -45,10 +54,20 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pCloudsAmount     = bind(ParamIDs::cloudsAmount);
     pCloudsDensity    = bind(ParamIDs::cloudsDensity);
     pCloudsSpeed      = bind(ParamIDs::cloudsSpeed);
+    pCloudsSharpness  = bind(ParamIDs::cloudsSharpness);
+    pCloudsColorMix   = bind(ParamIDs::cloudsColorMix);
+    pCloudsLayers     = bind(ParamIDs::cloudsLayers);
+    pCloudsContrast   = bind(ParamIDs::cloudsContrast);
 
     pImageAmount      = bind(ParamIDs::imageAmount);
     pImageScale       = bind(ParamIDs::imageScale);
     pImageWarp        = bind(ParamIDs::imageWarp);
+    pImageContrast    = bind(ParamIDs::imageContrast);
+    pImageSaturation  = bind(ParamIDs::imageSaturation);
+    pImageBlur        = bind(ParamIDs::imageBlur);
+    pImageEdgeGlow    = bind(ParamIDs::imageEdgeGlow);
+    pImageInvert      = bind(ParamIDs::imageInvert);
+    pImageTint        = bind(ParamIDs::imageTint);
 
     pSolarizeAmount   = bind(ParamIDs::solarizeAmount);
     pSolarizeThresh   = bind(ParamIDs::solarizeThresh);
@@ -73,6 +92,7 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pFireAmount       = bind(ParamIDs::fireAmount);
     pFireHeight       = bind(ParamIDs::fireHeight);
     pFireTurbulence   = bind(ParamIDs::fireTurbulence);
+    pFireContrast     = bind(ParamIDs::fireContrast);
 
     pRippleAmount     = bind(ParamIDs::rippleAmount);
     pRippleFreq       = bind(ParamIDs::rippleFreq);
@@ -111,10 +131,13 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     addSync(ParamIDs::laserAmount,      pLaserAmount,      &VisualParamsSnapshot::laserAmount);
     addSync(ParamIDs::laserSpeed,       pLaserSpeed,       &VisualParamsSnapshot::laserSpeed);
     addSync(ParamIDs::laserSpread,      pLaserSpread,      &VisualParamsSnapshot::laserSpread);
+    addSync(ParamIDs::laserContrast,    pLaserContrast,    &VisualParamsSnapshot::laserContrast);
+    addSync(ParamIDs::laserColorPick,   pLaserColorPick,   &VisualParamsSnapshot::laserColorPick);
 
     addSync(ParamIDs::bezierAmount,     pBezierAmount,     &VisualParamsSnapshot::bezierAmount);
     addSync(ParamIDs::bezierThickness,  pBezierThickness,  &VisualParamsSnapshot::bezierThickness);
     addSync(ParamIDs::bezierHarmonics,  pBezierHarmonics,  &VisualParamsSnapshot::bezierHarmonics);
+    addSync(ParamIDs::bezierContrast,   pBezierContrast,   &VisualParamsSnapshot::bezierContrast);
 
     addSync(ParamIDs::grainsAmount,     pGrainsAmount,     &VisualParamsSnapshot::grainsAmount);
     addSync(ParamIDs::grainsSize,       pGrainsSize,       &VisualParamsSnapshot::grainsSize);
@@ -131,10 +154,20 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     addSync(ParamIDs::cloudsAmount,     pCloudsAmount,     &VisualParamsSnapshot::cloudsAmount);
     addSync(ParamIDs::cloudsDensity,    pCloudsDensity,    &VisualParamsSnapshot::cloudsDensity);
     addSync(ParamIDs::cloudsSpeed,      pCloudsSpeed,      &VisualParamsSnapshot::cloudsSpeed);
+    addSync(ParamIDs::cloudsSharpness,  pCloudsSharpness,  &VisualParamsSnapshot::cloudsSharpness);
+    addSync(ParamIDs::cloudsColorMix,   pCloudsColorMix,   &VisualParamsSnapshot::cloudsColorMix);
+    addSync(ParamIDs::cloudsLayers,     pCloudsLayers,     &VisualParamsSnapshot::cloudsLayers);
+    addSync(ParamIDs::cloudsContrast,   pCloudsContrast,   &VisualParamsSnapshot::cloudsContrast);
 
     addSync(ParamIDs::imageAmount,      pImageAmount,      &VisualParamsSnapshot::imageAmount);
     addSync(ParamIDs::imageScale,       pImageScale,       &VisualParamsSnapshot::imageScale);
     addSync(ParamIDs::imageWarp,        pImageWarp,        &VisualParamsSnapshot::imageWarp);
+    addSync(ParamIDs::imageContrast,    pImageContrast,    &VisualParamsSnapshot::imageContrast);
+    addSync(ParamIDs::imageSaturation,  pImageSaturation,  &VisualParamsSnapshot::imageSaturation);
+    addSync(ParamIDs::imageBlur,        pImageBlur,        &VisualParamsSnapshot::imageBlur);
+    addSync(ParamIDs::imageEdgeGlow,    pImageEdgeGlow,    &VisualParamsSnapshot::imageEdgeGlow);
+    addSync(ParamIDs::imageInvert,      pImageInvert,      &VisualParamsSnapshot::imageInvert);
+    addSync(ParamIDs::imageTint,        pImageTint,        &VisualParamsSnapshot::imageTint);
 
     addSync(ParamIDs::solarizeAmount,   pSolarizeAmount,   &VisualParamsSnapshot::solarizeAmount);
     addSync(ParamIDs::solarizeThresh,   pSolarizeThresh,   &VisualParamsSnapshot::solarizeThresh);
@@ -159,6 +192,7 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     addSync(ParamIDs::fireAmount,       pFireAmount,       &VisualParamsSnapshot::fireAmount);
     addSync(ParamIDs::fireHeight,       pFireHeight,       &VisualParamsSnapshot::fireHeight);
     addSync(ParamIDs::fireTurbulence,   pFireTurbulence,   &VisualParamsSnapshot::fireTurbulence);
+    addSync(ParamIDs::fireContrast,     pFireContrast,     &VisualParamsSnapshot::fireContrast);
 
     addSync(ParamIDs::rippleAmount,     pRippleAmount,     &VisualParamsSnapshot::rippleAmount);
     addSync(ParamIDs::rippleFreq,       pRippleFreq,       &VisualParamsSnapshot::rippleFreq);
@@ -264,6 +298,12 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.beatThreshold    = ld(pBeatThreshold);
     s.masterBrightness = ld(pMasterBrightness);
     s.masterHue        = ld(pMasterHue);
+    s.masterContrast   = ld(pMasterContrast);
+    s.masterSaturation = ld(pMasterSaturation);
+    s.reactSensitivity = ld(pReactSensitivity);
+    s.sceneRotateX     = ld(pSceneRotateX);
+    s.sceneRotateY     = ld(pSceneRotateY);
+    s.sceneRotateZ     = ld(pSceneRotateZ);
     s.syncDepth        = ld(pSyncDepth);
 
     s.trailsAmount     = ld(pTrailsAmount);
@@ -272,10 +312,13 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.laserAmount      = ld(pLaserAmount);
     s.laserSpeed       = ld(pLaserSpeed);
     s.laserSpread      = ld(pLaserSpread);
+    s.laserContrast    = ld(pLaserContrast);
+    s.laserColorPick   = ld(pLaserColorPick);
 
     s.bezierAmount     = ld(pBezierAmount);
     s.bezierThickness  = ld(pBezierThickness);
     s.bezierHarmonics  = ld(pBezierHarmonics);
+    s.bezierContrast   = ld(pBezierContrast);
 
     s.grainsAmount     = ld(pGrainsAmount);
     s.grainsSize       = ld(pGrainsSize);
@@ -292,10 +335,20 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.cloudsAmount     = ld(pCloudsAmount);
     s.cloudsDensity    = ld(pCloudsDensity);
     s.cloudsSpeed      = ld(pCloudsSpeed);
+    s.cloudsSharpness  = ld(pCloudsSharpness);
+    s.cloudsColorMix   = ld(pCloudsColorMix);
+    s.cloudsLayers     = ld(pCloudsLayers);
+    s.cloudsContrast   = ld(pCloudsContrast);
 
     s.imageAmount      = ld(pImageAmount);
     s.imageScale       = ld(pImageScale);
     s.imageWarp        = ld(pImageWarp);
+    s.imageContrast    = ld(pImageContrast);
+    s.imageSaturation  = ld(pImageSaturation);
+    s.imageBlur        = ld(pImageBlur);
+    s.imageEdgeGlow    = ld(pImageEdgeGlow);
+    s.imageInvert      = ld(pImageInvert);
+    s.imageTint        = ld(pImageTint);
 
     s.solarizeAmount   = ld(pSolarizeAmount);
     s.solarizeThresh   = ld(pSolarizeThresh);
@@ -320,6 +373,7 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.fireAmount       = ld(pFireAmount);
     s.fireHeight       = ld(pFireHeight);
     s.fireTurbulence   = ld(pFireTurbulence);
+    s.fireContrast     = ld(pFireContrast);
 
     s.rippleAmount     = ld(pRippleAmount);
     s.rippleFreq       = ld(pRippleFreq);
