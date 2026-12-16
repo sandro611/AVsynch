@@ -144,6 +144,28 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
 
     addCard(3, "15. Trails",        cCyan,   trailsAmount,     "Mix",        trailsDecay,      "Decay",     trailsDecay,      "Decay");
 
+      // Category 1: Beams & Geo
+    addCard(1, "1. Laser",          cCyan,   laserAmount,      "Mix",        laserSpeed,       "Speed",     laserSpread,      "Spread");
+    addCard(1, "2. Bezier Curve",   cCyan,   bezierAmount,     "Mix",        bezierThickness,  "Glow",      bezierHarmonics,  "Curves");
+    addCard(1, "5. Geometry 3D",    cPink,   geometryAmount,   "Mix",        geometrySides,    "Detail",    geometrySpin,     "Spin");
+    addCard(1, "11. Wireframe",     cCyan,   wireframeAmount,  "Mix",        wireframeDensity, "Grid",      wireframeTilt,    "Tilt");
+
+    // Category 2: Atmosphere & 3D
+    addCard(2, "6. Clouds",         cViolet, cloudsAmount,     "Mix",        cloudsDensity,    "Density",   cloudsSpeed,      "Speed");
+    addCard(2, "12. Thunder",       cCyan,   thunderAmount,    "Mix",        thunderBolts,     "Bolts",     thunderThresh,    "Trigger");
+    addCard(2, "13. Fire",          cAmber,  fireAmount,       "Mix",        fireHeight,       "Height",    fireTurbulence,   "Turbulence");
+    addCard(2, "14. Ripple",        cViolet, rippleAmount,     "Mix",        rippleFreq,       "Frequency", rippleSpeed,      "Speed");
+    addCard(2, "4. Light Leaks",    cAmber,  lightLeaksAmount, "Mix",        lightLeaksWarmth, "Warmth",    lightLeaksSpeed,  "Speed");
+    addCard(2, "3. Grains",         cPink,   grainsAmount,     "Mix",        grainsSize,       "Density",   grainsSpeed,      "Sparkle");
+
+    // Category 3: Image & Post-FX
+    addCard(3, "7. Uploaded Image", cAmber,  imageAmount,      "Mix",        imageScale,       "Zoom",      imageWarp,        "Audio Warp");
+    addCard(3, "10. Depth Map DOF", cViolet, dofAmount,        "Blur Mix",   dofFocalDepth,    "Focal Plane",dofAperture,     "Aperture");
+    addCard(3, "8. Solarize",       cPink,   solarizeAmount,   "Mix",        solarizeThresh,   "Threshold", solarizeHue,      "Hue Shift");
+    addCard(3, "9. Heat Map",       cAmber,  heatMapAmount,    "Mix",        heatMapSens,      "Sensitivity",heatMapPalette,  "Palette");
+
+    addCard(3, "15. Trails",        cCyan,   trailsAmount,     "Mix",        trailsDecay,      "Decay",     trailsDecay,      "Decay");
+
     viewport.setViewedComponent(&cardsContainer, false);
     viewport.setScrollBarsShown(true, false);
     addAndMakeVisible(viewport);
