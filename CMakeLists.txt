@@ -40,6 +40,7 @@ target_sources(AudioSyncVisualizer
     PRIVATE
         Source/AudioAnalyzer.cpp
         Source/EffectControlsPanel.cpp
+        Source/GifDecoder.cpp
         Source/PluginEditor.cpp
         Source/PluginProcessor.cpp
         Source/VisualizerCanvas.cpp
