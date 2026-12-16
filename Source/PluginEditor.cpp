@@ -50,6 +50,44 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     clearImgBtn.onClick = [this] { proc.clearUploadedImage(); };
     addAndMakeVisible(clearImgBtn);
 
+    uploadVidBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0284c7));
+    uploadVidBtn.onClick = [this] { openVideoChooser(); };
+    addAndMakeVisible(uploadVidBtn);
+
+    clearVidBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff334155));
+    clearVidBtn.onClick = [this]
+    {
+        proc.clearUploadedVideo();
+        proc.clearUploadedImage();
+        if (videoPlayer != nullptr)
+        {
+            videoPlayer->setVisible(false);
+            videoPlayer->closeVideo();
+        }
+    };
+    addAndMakeVisible(clearVidBtn);
+
+    exportBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff16a34a));
+    exportBtn.onClick = [this]
+    {
+        if (canvas.isExporting())
+        {
+            statusLabel.setText("Export already in progress...", juce::dontSendNotification);
+            return;
+        }
+        canvas.beginExport(30, 10.0);
+        if (canvas.isExporting())
+            statusLabel.setText("Exporting 1024x1024 MP4 (10s)...", juce::dontSendNotification);
+        else
+            statusLabel.setText("Export failed: ffmpeg not found on PATH", juce::dontSendNotification);
+    };
+    addAndMakeVisible(exportBtn);
+
+    statusLabel.setFont(juce::FontOptions(11.0f));
+    statusLabel.setColour(juce::Label::textColourId, juce::Colour(0xff94a3b8));
+    statusLabel.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(statusLabel);
+
     auto setupTopKnob = [this, &apvts](juce::Label& lbl, juce::Slider& s,
                                        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>& att,
                                        const char* paramId)
@@ -74,12 +112,18 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     setupTopKnob(brightLbl, brightSlider, brightAttach, ParamIDs::masterBrightness);
     setupTopKnob(hueLbl,    hueSlider,    hueAttach,    ParamIDs::masterHue);
 
+    videoPlayer = std::make_unique<juce::VideoComponent>();
+    videoPlayer->setVisible(false);
+    addChildComponent(*videoPlayer);
+
     startTimerHz(30);
 }
 
 AudioSyncVisualizerEditor::~AudioSyncVisualizerEditor()
 {
     stopTimer();
+    if (canvas.isExporting())
+        canvas.endExport();
 }
 
 void AudioSyncVisualizerEditor::timerCallback()
@@ -87,6 +131,15 @@ void AudioSyncVisualizerEditor::timerCallback()
     const auto& analyzer = proc.getAudioAnalyzer();
     meterRms  = analyzer.getAtomicRMS();
     meterBeat = analyzer.getAtomicBeat();
+
+    updateVideoFrame();
+
+    if (canvas.isExporting())
+        statusLabel.setText("Exporting 1024x1024 MP4...", juce::dontSendNotification);
+    else if (statusLabel.getText() == "Exporting 1024x1024 MP4 (10s)..."
+          || statusLabel.getText() == "Exporting 1024x1024 MP4...")
+        statusLabel.setText("Exported: " + canvas.getLastExportFile().getFullPathName(), juce::dontSendNotification);
+
     repaint(0, 0, getWidth(), 54);
 }
 
@@ -110,6 +163,49 @@ void AudioSyncVisualizerEditor::openImageChooser()
     });
 }
 
+void AudioSyncVisualizerEditor::openVideoChooser()
+{
+    fileChooser = std::make_unique<juce::FileChooser>(
+        "Select MP4 Video",
+        juce::File::getSpecialLocation(juce::File::userMoviesDirectory),
+        "*.mp4;*.mov;*.m4v");
+
+    auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (file.existsAsFile())
+        {
+            proc.setUploadedVideo(file);
+            statusLabel.setText("Loaded video: " + file.getFileName(), juce::dontSendNotification);
+        }
+    });
+}
+
+void AudioSyncVisualizerEditor::updateVideoFrame()
+{
+    if (!proc.hasUploadedVideo() || videoPlayer == nullptr)
+        return;
+
+    const auto file = proc.getUploadedVideoFile();
+    if (file != videoPlayer->getVideoFile())
+    {
+        videoPlayer->load(file);
+        videoPlayer->setVisible(true);
+    }
+
+    // Grab the current frame into an image and hand it to the processor
+    if (videoPlayer->getWidth() > 0 && videoPlayer->getHeight() > 0)
+    {
+        juce::Image frame(juce::Image::ARGB, videoPlayer->getWidth(), videoPlayer->getHeight(), true);
+        {
+            juce::Graphics g(frame);
+            videoPlayer->paintEntireComponent(g, true);
+        }
+        proc.setUploadedImage(frame, file.getFullPathName());
+    }
+}
+
 void AudioSyncVisualizerEditor::applyPreset(int presetId)
 {
     auto setVal = [this](const char* id, float val)
@@ -118,7 +214,6 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
             p->setValueNotifyingHost(p->convertTo0to1(val));
     };
 
-    // Zero out all effect mixes first
     const char* allMixes[] = {
         ParamIDs::laserAmount, ParamIDs::bezierAmount, ParamIDs::grainsAmount,
         ParamIDs::lightLeaksAmount, ParamIDs::geometryAmount, ParamIDs::cloudsAmount,
@@ -129,7 +224,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
     for (const char* id : allMixes)
         setVal(id, 0.0f);
 
-    if (presetId == 1) // Cyber Laser
+    if (presetId == 1)
     {
         setVal(ParamIDs::laserAmount, 0.85f);
         setVal(ParamIDs::bezierAmount, 0.90f);
@@ -138,7 +233,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::grainsAmount, 0.25f);
         setVal(ParamIDs::rippleAmount, 0.20f);
     }
-    else if (presetId == 2) // Thermal Storm
+    else if (presetId == 2)
     {
         setVal(ParamIDs::thunderAmount, 1.15f);
         setVal(ParamIDs::cloudsAmount, 0.85f);
@@ -146,7 +241,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::solarizeAmount, 0.35f);
         setVal(ParamIDs::rippleAmount, 0.45f);
     }
-    else if (presetId == 3) // Nebula & Fire
+    else if (presetId == 3)
     {
         setVal(ParamIDs::fireAmount, 1.0f);
         setVal(ParamIDs::cloudsAmount, 0.70f);
@@ -154,7 +249,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::geometryAmount, 0.50f);
         setVal(ParamIDs::grainsAmount, 0.35f);
     }
-    else if (presetId == 4) // Image DOF Warp
+    else if (presetId == 4)
     {
         setVal(ParamIDs::imageAmount, 1.0f);
         setVal(ParamIDs::imageWarp, 0.55f);
@@ -169,13 +264,11 @@ void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colour(0xff020617));
 
-    // Header background
     g.setColour(juce::Colour(0xff0f172a));
     g.fillRect(0, 0, getWidth(), 54);
     g.setColour(juce::Colour(0xff1e293b));
     g.drawLine(0.0f, 54.0f, static_cast<float>(getWidth()), 54.0f, 1.0f);
 
-    // Live audio RMS & Beat LED indicator in header
     const int meterX = 202;
     const int meterY = 34;
     g.setColour(juce::Colour(0xff1e293b));
@@ -205,8 +298,17 @@ void AudioSyncVisualizerEditor::resized()
     uploadImgBtn.setBounds(header.removeFromLeft(98).withHeight(26));
     header.removeFromLeft(4);
     clearImgBtn.setBounds(header.removeFromLeft(54).withHeight(26));
+    header.removeFromLeft(4);
+    uploadVidBtn.setBounds(header.removeFromLeft(98).withHeight(26));
+    header.removeFromLeft(4);
+    clearVidBtn.setBounds(header.removeFromLeft(80).withHeight(26));
+    header.removeFromLeft(4);
+    exportBtn.setBounds(header.removeFromLeft(120).withHeight(26));
 
-    // Right side global rotary knobs
+    // Status label spans the remaining header area (if any)
+    if (header.getWidth() > 80)
+        statusLabel.setBounds(header);
+
     auto placeKnob = [&header](juce::Label& lbl, juce::Slider& s)
     {
         auto slot = header.removeFromRight(52);
