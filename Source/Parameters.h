@@ -6,86 +6,74 @@
 
 namespace ParamIDs
 {
-    // Global & Audio Sync
     inline constexpr const char* channelSelect    = "channelSelect";
     inline constexpr const char* inputGain        = "inputGain";
     inline constexpr const char* smoothing        = "smoothing";
     inline constexpr const char* beatThreshold    = "beatThreshold";
     inline constexpr const char* masterBrightness = "masterBrightness";
     inline constexpr const char* masterHue        = "masterHue";
-    inline constexpr const char* syncDepth        = "syncDepth";   // NEW: global audio-sync modulation depth
+    inline constexpr const char* syncDepth        = "syncDepth";
 
-    // 1. Laser
+    // Trails
+    inline constexpr const char* trailsAmount     = "trailsAmount";
+    inline constexpr const char* trailsDecay      = "trailsDecay";
+
     inline constexpr const char* laserAmount      = "laserAmount";
     inline constexpr const char* laserSpeed       = "laserSpeed";
     inline constexpr const char* laserSpread      = "laserSpread";
 
-    // 2. Bezier Curve
     inline constexpr const char* bezierAmount     = "bezierAmount";
     inline constexpr const char* bezierThickness  = "bezierThickness";
     inline constexpr const char* bezierHarmonics  = "bezierHarmonics";
 
-    // 3. Grains
     inline constexpr const char* grainsAmount     = "grainsAmount";
     inline constexpr const char* grainsSize       = "grainsSize";
     inline constexpr const char* grainsSpeed      = "grainsSpeed";
 
-    // 4. Light Leaks
     inline constexpr const char* lightLeaksAmount = "lightLeaksAmount";
     inline constexpr const char* lightLeaksWarmth = "lightLeaksWarmth";
     inline constexpr const char* lightLeaksSpeed  = "lightLeaksSpeed";
 
-    // 5. Geometry
     inline constexpr const char* geometryAmount   = "geometryAmount";
     inline constexpr const char* geometrySides    = "geometrySides";
     inline constexpr const char* geometrySpin     = "geometrySpin";
 
-    // 6. Clouds
     inline constexpr const char* cloudsAmount     = "cloudsAmount";
     inline constexpr const char* cloudsDensity    = "cloudsDensity";
     inline constexpr const char* cloudsSpeed      = "cloudsSpeed";
 
-    // 7. Uploaded Image
     inline constexpr const char* imageAmount      = "imageAmount";
     inline constexpr const char* imageScale       = "imageScale";
     inline constexpr const char* imageWarp        = "imageWarp";
 
-    // 8. Solarize
     inline constexpr const char* solarizeAmount   = "solarizeAmount";
     inline constexpr const char* solarizeThresh   = "solarizeThresh";
     inline constexpr const char* solarizeHue      = "solarizeHue";
 
-    // 9. Heat Map
     inline constexpr const char* heatMapAmount    = "heatMapAmount";
     inline constexpr const char* heatMapSens      = "heatMapSens";
     inline constexpr const char* heatMapPalette   = "heatMapPalette";
 
-    // 10. Depth Map DOF
     inline constexpr const char* dofAmount        = "dofAmount";
     inline constexpr const char* dofFocalDepth    = "dofFocalDepth";
     inline constexpr const char* dofAperture      = "dofAperture";
 
-    // 11. Wireframe
     inline constexpr const char* wireframeAmount  = "wireframeAmount";
     inline constexpr const char* wireframeDensity = "wireframeDensity";
     inline constexpr const char* wireframeTilt    = "wireframeTilt";
 
-    // 12. Thunder
     inline constexpr const char* thunderAmount    = "thunderAmount";
     inline constexpr const char* thunderBolts     = "thunderBolts";
     inline constexpr const char* thunderThresh    = "thunderThresh";
 
-    // 13. Fire
     inline constexpr const char* fireAmount       = "fireAmount";
     inline constexpr const char* fireHeight       = "fireHeight";
     inline constexpr const char* fireTurbulence   = "fireTurbulence";
 
-    // 14. Ripple
     inline constexpr const char* rippleAmount     = "rippleAmount";
     inline constexpr const char* rippleFreq       = "rippleFreq";
     inline constexpr const char* rippleSpeed      = "rippleSpeed";
 
-    // ---- NEW: per-effect colour (hue rotation, 0 = original palette) ----
     inline constexpr const char* laserHue         = "laserHue";
     inline constexpr const char* bezierHue        = "bezierHue";
     inline constexpr const char* grainsHue        = "grainsHue";
@@ -95,23 +83,17 @@ namespace ParamIDs
     inline constexpr const char* wireframeHue     = "wireframeHue";
     inline constexpr const char* thunderHue       = "thunderHue";
     inline constexpr const char* fireHue          = "fireHue";
-    inline constexpr const char* solarizeHueShift = "solarizeHueShift"; // extra rotation added to Solarize's own hue param
+    inline constexpr const char* solarizeHueShift = "solarizeHueShift";
     inline constexpr const char* heatMapHue       = "heatMapHue";
 
-    // ---- NEW: audio-sync helper IDs (suffixed per parameter) ----
     inline juce::String syncIdFor(const char* paramId)   { return juce::String(paramId) + "_sync"; }
     inline juce::String srcIdFor(const char* paramId)    { return juce::String(paramId) + "_src"; }
 
-    // Audio sources available for per-parameter sync
     inline constexpr int numSyncSources = 6;
     inline const char* const syncSourceNames[numSyncSources] = { "Bass", "Mid", "High", "RMS", "Peak", "Beat" };
     enum SyncSource { bass = 0, mid, high, rms, peak, beat };
 }
 
-// Single source of truth for every sync-able effect parameter.
-// Each entry automatically gets two companion parameters:
-//   <id>_sync  (AudioParameterBool toggle button)
-//   <id>_src   (AudioParameterChoice: Bass/Mid/High/RMS/Peak/Beat)
 struct SyncableParamDesc
 {
     const char* id;
@@ -122,59 +104,61 @@ struct SyncableParamDesc
 inline const std::vector<SyncableParamDesc>& getSyncableParams()
 {
     static const std::vector<SyncableParamDesc> list = {
-        // 1. Laser
+        { ParamIDs::trailsAmount,     "Trails Mix",       0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::trailsDecay,      "Trails Decay",     0.0f, 0.99f, 0.85f, 0.001f },
+
         { ParamIDs::laserAmount,      "Laser Mix",        0.0f, 1.5f, 0.65f, 0.001f },
         { ParamIDs::laserSpeed,       "Laser Speed",      0.0f, 3.0f, 1.0f,  0.001f },
         { ParamIDs::laserSpread,      "Laser Spread",     0.1f, 1.0f, 0.55f, 0.001f },
-        // 2. Bezier Curve
+
         { ParamIDs::bezierAmount,     "Bezier Mix",       0.0f, 1.5f, 0.85f, 0.001f },
         { ParamIDs::bezierThickness,  "Bezier Glow",      0.1f, 1.0f, 0.45f, 0.001f },
         { ParamIDs::bezierHarmonics,  "Bezier Curves",    1.0f, 6.0f, 3.0f,  1.0f },
-        // 3. Grains
+
         { ParamIDs::grainsAmount,     "Grains Mix",       0.0f, 1.0f, 0.25f, 0.001f },
         { ParamIDs::grainsSize,       "Grains Density",   0.1f, 1.0f, 0.45f, 0.001f },
         { ParamIDs::grainsSpeed,      "Grains Sparkle",   0.0f, 3.0f, 1.1f,  0.001f },
-        // 4. Light Leaks
+
         { ParamIDs::lightLeaksAmount, "Light Leaks Mix",  0.0f, 1.5f, 0.35f, 0.001f },
         { ParamIDs::lightLeaksWarmth, "Leaks Warmth",     0.0f, 1.0f, 0.55f, 0.001f },
         { ParamIDs::lightLeaksSpeed,  "Leaks Speed",      0.0f, 3.0f, 0.7f,  0.001f },
-        // 5. Geometry
+
         { ParamIDs::geometryAmount,   "Geometry Mix",     0.0f, 1.5f, 0.55f, 0.001f },
         { ParamIDs::geometrySides,    "Geometry Sides",   3.0f, 12.0f, 6.0f, 1.0f },
         { ParamIDs::geometrySpin,     "Geometry Spin",   -2.0f, 2.0f, 0.6f,  0.001f },
-        // 6. Clouds
+
         { ParamIDs::cloudsAmount,     "Clouds Mix",       0.0f, 1.5f, 0.50f, 0.001f },
         { ParamIDs::cloudsDensity,    "Clouds Density",   0.1f, 1.0f, 0.55f, 0.001f },
         { ParamIDs::cloudsSpeed,      "Clouds Speed",     0.0f, 3.0f, 0.45f, 0.001f },
-        // 7. Uploaded Image
+
         { ParamIDs::imageAmount,      "Image Mix",        0.0f, 1.5f, 0.90f, 0.001f },
         { ParamIDs::imageScale,       "Image Scale",      0.3f, 2.5f, 1.0f,  0.001f },
         { ParamIDs::imageWarp,        "Image Audio Warp", 0.0f, 1.0f, 0.35f, 0.001f },
-        // 8. Solarize
+
         { ParamIDs::solarizeAmount,   "Solarize Mix",     0.0f, 1.0f, 0.0f,  0.001f },
         { ParamIDs::solarizeThresh,   "Solarize Thresh",  0.1f, 0.9f, 0.50f, 0.001f },
         { ParamIDs::solarizeHue,      "Solarize Hue",     0.0f, 1.0f, 0.30f, 0.001f },
-        // 9. Heat Map
+
         { ParamIDs::heatMapAmount,    "Heat Map Mix",     0.0f, 1.0f, 0.0f,  0.001f },
         { ParamIDs::heatMapSens,      "Heat Sensitivity", 0.3f, 3.0f, 1.2f,  0.001f },
         { ParamIDs::heatMapPalette,   "Heat Palette",     0.0f, 1.0f, 0.0f,  0.001f },
-        // 10. Depth Map DOF
+
         { ParamIDs::dofAmount,        "DOF Blur Mix",     0.0f, 1.0f, 0.0f,  0.001f },
         { ParamIDs::dofFocalDepth,    "DOF Focal Plane",  0.0f, 1.0f, 0.45f, 0.001f },
         { ParamIDs::dofAperture,      "DOF Aperture",     0.1f, 1.5f, 0.7f,  0.001f },
-        // 11. Wireframe
+
         { ParamIDs::wireframeAmount,  "Wireframe Mix",    0.0f, 1.5f, 0.60f, 0.001f },
         { ParamIDs::wireframeDensity, "Wireframe Grid",   0.1f, 1.0f, 0.50f, 0.001f },
         { ParamIDs::wireframeTilt,    "Wireframe Tilt",   0.1f, 1.0f, 0.45f, 0.001f },
-        // 12. Thunder
+
         { ParamIDs::thunderAmount,    "Thunder Mix",      0.0f, 1.5f, 0.40f, 0.001f },
         { ParamIDs::thunderBolts,     "Thunder Bolts",    1.0f, 5.0f, 2.0f,  1.0f },
         { ParamIDs::thunderThresh,    "Thunder Sens",     0.05f, 0.95f, 0.35f, 0.001f },
-        // 13. Fire
+
         { ParamIDs::fireAmount,       "Fire Mix",         0.0f, 1.5f, 0.0f,  0.001f },
         { ParamIDs::fireHeight,       "Fire Height",      0.2f, 1.2f, 0.6f,  0.001f },
         { ParamIDs::fireTurbulence,   "Fire Turbulence",  0.1f, 1.5f, 0.6f,  0.001f },
-        // 14. Ripple
+
         { ParamIDs::rippleAmount,     "Ripple Mix",       0.0f, 1.0f, 0.25f, 0.001f },
         { ParamIDs::rippleFreq,       "Ripple Freq",      0.1f, 1.0f, 0.45f, 0.001f },
         { ParamIDs::rippleSpeed,      "Ripple Speed",     0.1f, 3.0f, 1.0f,  0.001f },
@@ -197,7 +181,10 @@ struct VisualParamsSnapshot
     float beatThreshold = 0.35f;
     float masterBrightness = 1.0f;
     float masterHue = 0.0f;
-    float syncDepth = 0.6f; // NEW
+    float syncDepth = 0.6f;
+
+    float trailsAmount = 0.0f;
+    float trailsDecay = 0.85f;
 
     float laserAmount = 0.6f, laserSpeed = 1.0f, laserSpread = 0.5f;
     float bezierAmount = 0.8f, bezierThickness = 0.4f, bezierHarmonics = 3.0f;
@@ -214,7 +201,6 @@ struct VisualParamsSnapshot
     float fireAmount = 0.0f, fireHeight = 0.5f, fireTurbulence = 0.5f;
     float rippleAmount = 0.25f, rippleFreq = 0.5f, rippleSpeed = 1.0f;
 
-    // NEW: per-effect colour hue rotations (0 = keep original palette)
     float laserHue = 0.0f, bezierHue = 0.0f, grainsHue = 0.0f;
     float lightLeaksHue = 0.0f, geometryHue = 0.0f, cloudsHue = 0.0f;
     float wireframeHue = 0.0f, thunderHue = 0.0f, fireHue = 0.0f;
@@ -252,7 +238,6 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     addFloat(ParamIDs::masterHue,        "Hue Shift",         0.0f, 1.0f, 0.0f);
     addFloat(ParamIDs::syncDepth,        "Sync Depth",        0.0f, 1.0f, 0.6f);
 
-    // Every effect parameter + its audio-sync companions (_sync toggle, _src source choice)
     for (const auto& d : getSyncableParams())
     {
         addFloat(d.id, d.name, d.minV, d.maxV, d.defV, d.step);
@@ -268,7 +253,6 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
             0));
     }
 
-    // Per-effect colour hue controls (0 = original palette)
     auto addHue = [&addFloat](const char* id, const char* name)
     {
         addFloat(id, name, 0.0f, 1.0f, 0.0f);
