@@ -97,8 +97,8 @@ void AudioSyncVisualizerEditor::openImageChooser()
         juce::File::getSpecialLocation(juce::File::userPicturesDirectory),
         "*.png;*.jpg;*.jpeg;*.bmp");
 
-    auto flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
-    fileChooser->launchAsync(flags, [this](const juce::FileChooser& fc)
+    auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc)
     {
         const auto file = fc.getResult();
         if (file.existsAsFile())
@@ -119,107 +119,4 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
     };
 
     // Zero out all effect mixes first
-    const char* allMixes[] = {
-        ParamIDs::laserAmount, ParamIDs::bezierAmount, ParamIDs::grainsAmount,
-        ParamIDs::lightLeaksAmount, ParamIDs::geometryAmount, ParamIDs::cloudsAmount,
-        ParamIDs::imageAmount, ParamIDs::solarizeAmount, ParamIDs::heatMapAmount,
-        ParamIDs::dofAmount, ParamIDs::wireframeAmount, ParamIDs::thunderAmount,
-        ParamIDs::fireAmount, ParamIDs::rippleAmount
-    };
-    for (const char* id : allMixes)
-        setVal(id, 0.0f);
-
-    if (presetId == 1) // Cyber Laser
-    {
-        setVal(ParamIDs::laserAmount, 0.85f);
-        setVal(ParamIDs::bezierAmount, 0.90f);
-        setVal(ParamIDs::wireframeAmount, 0.75f);
-        setVal(ParamIDs::geometryAmount, 0.65f);
-        setVal(ParamIDs::grainsAmount, 0.25f);
-        setVal(ParamIDs::rippleAmount, 0.20f);
-    }
-    else if (presetId == 2) // Thermal Storm
-    {
-        setVal(ParamIDs::thunderAmount, 1.15f);
-        setVal(ParamIDs::cloudsAmount, 0.85f);
-        setVal(ParamIDs::heatMapAmount, 0.85f);
-        setVal(ParamIDs::solarizeAmount, 0.35f);
-        setVal(ParamIDs::rippleAmount, 0.45f);
-    }
-    else if (presetId == 3) // Nebula & Fire
-    {
-        setVal(ParamIDs::fireAmount, 1.0f);
-        setVal(ParamIDs::cloudsAmount, 0.70f);
-        setVal(ParamIDs::lightLeaksAmount, 0.65f);
-        setVal(ParamIDs::geometryAmount, 0.50f);
-        setVal(ParamIDs::grainsAmount, 0.35f);
-    }
-    else if (presetId == 4) // Image DOF Warp
-    {
-        setVal(ParamIDs::imageAmount, 1.0f);
-        setVal(ParamIDs::imageWarp, 0.55f);
-        setVal(ParamIDs::dofAmount, 0.75f);
-        setVal(ParamIDs::rippleAmount, 0.35f);
-        setVal(ParamIDs::lightLeaksAmount, 0.45f);
-        setVal(ParamIDs::bezierAmount, 0.55f);
-    }
-}
-
-void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
-{
-    g.fillAll(juce::Colour(0xff020617));
-
-    // Header background
-    g.setColour(juce::Colour(0xff0f172a));
-    g.fillRect(0, 0, getWidth(), 54);
-    g.setColour(juce::Colour(0xff1e293b));
-    g.drawLine(0.0f, 54.0f, static_cast<float>(getWidth()), 54.0f, 1.0f);
-
-    // Live audio RMS & Beat LED indicator in header
-    const int meterX = 202;
-    const int meterY = 34;
-    g.setColour(juce::Colour(0xff1e293b));
-    g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY), 120.0f, 8.0f, 3.0f);
-    g.setColour(juce::Colour(0xff22d3ee));
-    g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY),
-                           std::clamp(meterRms, 0.0f, 1.0f) * 120.0f, 8.0f, 3.0f);
-
-    g.setColour(meterBeat > 0.35f ? juce::Colour(0xfff43f5e) : juce::Colour(0xff334155));
-    g.fillEllipse(static_cast<float>(meterX + 126), static_cast<float>(meterY - 1), 10.0f, 10.0f);
-}
-
-void AudioSyncVisualizerEditor::resized()
-{
-    auto area = getLocalBounds();
-    auto header = area.removeFromTop(54).reduced(10, 6);
-
-    auto leftBrand = header.removeFromLeft(190);
-    titleLabel.setBounds(leftBrand.removeFromTop(24));
-
-    auto routeCol = header.removeFromLeft(170);
-    channelBox.setBounds(routeCol.removeFromTop(24));
-
-    header.removeFromLeft(8);
-    presetBox.setBounds(header.removeFromLeft(155).withHeight(26));
-    header.removeFromLeft(8);
-    uploadImgBtn.setBounds(header.removeFromLeft(98).withHeight(26));
-    header.removeFromLeft(4);
-    clearImgBtn.setBounds(header.removeFromLeft(54).withHeight(26));
-
-    // Right side global rotary knobs
-    auto placeKnob = [&header](juce::Label& lbl, juce::Slider& s)
-    {
-        auto slot = header.removeFromRight(52);
-        lbl.setBounds(slot.removeFromBottom(12));
-        s.setBounds(slot);
-    };
-    placeKnob(hueLbl,    hueSlider);
-    placeKnob(brightLbl, brightSlider);
-    placeKnob(threshLbl, threshSlider);
-    placeKnob(smoothLbl, smoothSlider);
-    placeKnob(gainLbl,   gainSlider);
-
-    const int panelWidth = std::clamp(getWidth() / 3, 330, 430);
-    controlsPanel.setBounds(area.removeFromRight(panelWidth));
-    canvas.setBounds(area);
-}
+    const
