@@ -2,9 +2,6 @@ cmake_minimum_required(VERSION 3.22)
 
 project(AudioSyncVisualizer VERSION 1.0.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 include(FetchContent)
 
 FetchContent_Declare(
@@ -19,10 +16,20 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(AudioSyncVisualizer
     COMPANY_NAME "AudioSyncDSP"
     BUNDLE_ID "com.audiosyncdsp.audiosyncvisualizer"
-
+    PLUGIN_MANUFACTURER_CODE Asyn
+    PLUGIN_CODE Asvz
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
-    IS_MIDI_EFFECT FALSE
+    FORMATS VST3 Standalone
+    PRODUCT_NAME "AudioSyncVisualizer"
+)
 
-   
+target_sources(AudioSyncVisualizer PRIVATE
+    Source/PluginProcessor.cpp
+    Source/PluginEditor.cpp
+)
+
+target_link_libraries(AudioSyncVisualizer PRIVATE
+    juce::juce_audio_utils
+)
