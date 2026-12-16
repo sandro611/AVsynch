@@ -194,7 +194,6 @@ void AudioSyncVisualizerEditor::updateVideoFrame()
         videoPlayer->setVisible(true);
     }
 
-    // Grab the current frame into an image and hand it to the processor
     if (videoPlayer->getWidth() > 0 && videoPlayer->getHeight() > 0)
     {
         juce::Image frame(juce::Image::ARGB, videoPlayer->getWidth(), videoPlayer->getHeight(), true);
@@ -305,7 +304,6 @@ void AudioSyncVisualizerEditor::resized()
     header.removeFromLeft(4);
     exportBtn.setBounds(header.removeFromLeft(120).withHeight(26));
 
-    // Status label spans the remaining header area (if any)
     if (header.getWidth() > 80)
         statusLabel.setBounds(header);
 
