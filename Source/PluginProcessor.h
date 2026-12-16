@@ -89,17 +89,9 @@ private:
     std::atomic<float>* pBezierHarmonics = nullptr;
     std::atomic<float>* pBezierContrast = nullptr;
 
-    std::atomic<float>* pGrainsAmount = nullptr;
-    std::atomic<float>* pGrainsSize = nullptr;
-    std::atomic<float>* pGrainsSpeed = nullptr;
-
     std::atomic<float>* pLightLeaksAmount = nullptr;
     std::atomic<float>* pLightLeaksWarmth = nullptr;
     std::atomic<float>* pLightLeaksSpeed = nullptr;
-
-    std::atomic<float>* pGeometryAmount = nullptr;
-    std::atomic<float>* pGeometrySides = nullptr;
-    std::atomic<float>* pGeometrySpin = nullptr;
 
     std::atomic<float>* pCloudsAmount = nullptr;
     std::atomic<float>* pCloudsDensity = nullptr;
@@ -118,6 +110,9 @@ private:
     std::atomic<float>* pImageEdgeGlow = nullptr;
     std::atomic<float>* pImageInvert = nullptr;
     std::atomic<float>* pImageTint = nullptr;
+    std::atomic<float>* pImageParallaxX = nullptr;
+    std::atomic<float>* pImageParallaxY = nullptr;
+    std::atomic<float>* pImageParallaxDepth = nullptr;
 
     std::atomic<float>* pSolarizeAmount = nullptr;
     std::atomic<float>* pSolarizeThresh = nullptr;
@@ -144,15 +139,36 @@ private:
     std::atomic<float>* pFireTurbulence = nullptr;
     std::atomic<float>* pFireContrast = nullptr;
 
-    std::atomic<float>* pRippleAmount = nullptr;
-    std::atomic<float>* pRippleFreq = nullptr;
-    std::atomic<float>* pRippleSpeed = nullptr;
+    std::atomic<float>* pGlitchAmount = nullptr;
+    std::atomic<float>* pGlitchBlock = nullptr;
+    std::atomic<float>* pGlitchRGB = nullptr;
+    std::atomic<float>* pGlitchSpeed = nullptr;
+    std::atomic<float>* pGlitchHue = nullptr;
+
+    std::atomic<float>* pSmearAmount = nullptr;
+    std::atomic<float>* pSmearDirection = nullptr;
+    std::atomic<float>* pSmearLength = nullptr;
+    std::atomic<float>* pSmearHue = nullptr;
+
+    std::atomic<float>* pWarpAmount = nullptr;
+    std::atomic<float>* pWarpScale = nullptr;
+    std::atomic<float>* pWarpSpeed = nullptr;
+    std::atomic<float>* pWarpHue = nullptr;
+
+    std::atomic<float>* pTurbAmount = nullptr;
+    std::atomic<float>* pTurbScale = nullptr;
+    std::atomic<float>* pTurbOctaves = nullptr;
+    std::atomic<float>* pTurbSpeed = nullptr;
+    std::atomic<float>* pTurbHue = nullptr;
+
+    std::atomic<float>* pLensAmount = nullptr;
+    std::atomic<float>* pLensStrength = nullptr;
+    std::atomic<float>* pLensChromatic = nullptr;
+    std::atomic<float>* pLensHue = nullptr;
 
     std::atomic<float>* pLaserHue = nullptr;
     std::atomic<float>* pBezierHue = nullptr;
-    std::atomic<float>* pGrainsHue = nullptr;
     std::atomic<float>* pLightLeaksHue = nullptr;
-    std::atomic<float>* pGeometryHue = nullptr;
     std::atomic<float>* pCloudsHue = nullptr;
     std::atomic<float>* pWireframeHue = nullptr;
     std::atomic<float>* pThunderHue = nullptr;
