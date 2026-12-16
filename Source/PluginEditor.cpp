@@ -153,49 +153,51 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
             p->setValueNotifyingHost(p->convertTo0to1(val));
     };
 
+    // Zero out all effect mixes first
     const char* allMixes[] = {
-        ParamIDs::laserAmount, ParamIDs::bezierAmount, ParamIDs::grainsAmount,
-        ParamIDs::lightLeaksAmount, ParamIDs::geometryAmount, ParamIDs::cloudsAmount,
+        ParamIDs::laserAmount, ParamIDs::bezierAmount,
+        ParamIDs::lightLeaksAmount, ParamIDs::cloudsAmount,
         ParamIDs::imageAmount, ParamIDs::solarizeAmount, ParamIDs::heatMapAmount,
         ParamIDs::dofAmount, ParamIDs::wireframeAmount, ParamIDs::thunderAmount,
-        ParamIDs::fireAmount, ParamIDs::rippleAmount
+        ParamIDs::fireAmount,
+        ParamIDs::glitchAmount, ParamIDs::smearAmount,
+        ParamIDs::warpAmount, ParamIDs::turbAmount, ParamIDs::lensAmount
     };
     for (const char* id : allMixes)
         setVal(id, 0.0f);
 
-    if (presetId == 1)
+    if (presetId == 1) // Cyber Laser
     {
-        setVal(ParamIDs::laserAmount, 0.85f);
-        setVal(ParamIDs::bezierAmount, 0.90f);
+        setVal(ParamIDs::laserAmount,     0.85f);
+        setVal(ParamIDs::bezierAmount,    0.90f);
         setVal(ParamIDs::wireframeAmount, 0.75f);
-        setVal(ParamIDs::geometryAmount, 0.65f);
-        setVal(ParamIDs::grainsAmount, 0.25f);
-        setVal(ParamIDs::rippleAmount, 0.20f);
+        setVal(ParamIDs::glitchAmount,    0.25f);
+        setVal(ParamIDs::smearAmount,     0.15f);
     }
-    else if (presetId == 2)
+    else if (presetId == 2) // Thermal Storm
     {
-        setVal(ParamIDs::thunderAmount, 1.15f);
-        setVal(ParamIDs::cloudsAmount, 0.85f);
-        setVal(ParamIDs::heatMapAmount, 0.85f);
-        setVal(ParamIDs::solarizeAmount, 0.35f);
-        setVal(ParamIDs::rippleAmount, 0.45f);
+        setVal(ParamIDs::thunderAmount,   1.15f);
+        setVal(ParamIDs::cloudsAmount,    0.85f);
+        setVal(ParamIDs::heatMapAmount,   0.85f);
+        setVal(ParamIDs::solarizeAmount,  0.35f);
+        setVal(ParamIDs::turbAmount,      0.40f);
     }
-    else if (presetId == 3)
+    else if (presetId == 3) // Nebula & Fire
     {
-        setVal(ParamIDs::fireAmount, 1.0f);
-        setVal(ParamIDs::cloudsAmount, 0.70f);
+        setVal(ParamIDs::fireAmount,       1.00f);
+        setVal(ParamIDs::cloudsAmount,     0.70f);
         setVal(ParamIDs::lightLeaksAmount, 0.65f);
-        setVal(ParamIDs::geometryAmount, 0.50f);
-        setVal(ParamIDs::grainsAmount, 0.35f);
+        setVal(ParamIDs::smearAmount,      0.35f);
+        setVal(ParamIDs::warpAmount,       0.30f);
     }
-    else if (presetId == 4)
+    else if (presetId == 4) // Image DOF Warp
     {
-        setVal(ParamIDs::imageAmount, 1.0f);
-        setVal(ParamIDs::imageWarp, 0.55f);
-        setVal(ParamIDs::dofAmount, 0.75f);
-        setVal(ParamIDs::rippleAmount, 0.35f);
+        setVal(ParamIDs::imageAmount,      1.00f);
+        setVal(ParamIDs::imageWarp,        0.55f);
+        setVal(ParamIDs::dofAmount,        0.75f);
+        setVal(ParamIDs::lensAmount,       0.45f);
         setVal(ParamIDs::lightLeaksAmount, 0.45f);
-        setVal(ParamIDs::bezierAmount, 0.55f);
+        setVal(ParamIDs::bezierAmount,     0.55f);
     }
 }
 
