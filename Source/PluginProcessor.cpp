@@ -122,6 +122,23 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pKaleidoZoom      = bind(ParamIDs::kaleidoZoom);
     pKaleidoHue       = bind(ParamIDs::kaleidoHue);
 
+    pDeconAmount      = bind(ParamIDs::deconAmount);
+    pDeconBlock       = bind(ParamIDs::deconBlock);
+    pDeconJitter      = bind(ParamIDs::deconJitter);
+    pDeconColor       = bind(ParamIDs::deconColor);
+    pDeconHue         = bind(ParamIDs::deconHue);
+
+    pMaskAmount       = bind(ParamIDs::maskAmount);
+    pMaskShape        = bind(ParamIDs::maskShape);
+    pMaskSize         = bind(ParamIDs::maskSize);
+    pMaskFeather      = bind(ParamIDs::maskFeather);
+    pMaskInvert       = bind(ParamIDs::maskInvert);
+    pMaskHue          = bind(ParamIDs::maskHue);
+
+    pWireWaveAmount   = bind(ParamIDs::wireWaveAmount);
+    pWireWaveFreq     = bind(ParamIDs::wireWaveFreq);
+    pWireWaveSpeed    = bind(ParamIDs::wireWaveSpeed);
+
     pLaserHue         = bind(ParamIDs::laserHue);
     pBezierHue        = bind(ParamIDs::bezierHue);
     pLightLeaksHue    = bind(ParamIDs::lightLeaksHue);
@@ -243,6 +260,23 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     addSync(ParamIDs::kaleidoRotation,  pKaleidoRotation,  &VisualParamsSnapshot::kaleidoRotation);
     addSync(ParamIDs::kaleidoZoom,      pKaleidoZoom,      &VisualParamsSnapshot::kaleidoZoom);
     addSync(ParamIDs::kaleidoHue,       pKaleidoHue,       &VisualParamsSnapshot::kaleidoHue);
+
+    addSync(ParamIDs::deconAmount,     pDeconAmount,     &VisualParamsSnapshot::deconAmount);
+    addSync(ParamIDs::deconBlock,      pDeconBlock,      &VisualParamsSnapshot::deconBlock);
+    addSync(ParamIDs::deconJitter,     pDeconJitter,     &VisualParamsSnapshot::deconJitter);
+    addSync(ParamIDs::deconColor,      pDeconColor,      &VisualParamsSnapshot::deconColor);
+    addSync(ParamIDs::deconHue,        pDeconHue,        &VisualParamsSnapshot::deconHue);
+
+    addSync(ParamIDs::maskAmount,      pMaskAmount,      &VisualParamsSnapshot::maskAmount);
+    addSync(ParamIDs::maskShape,       pMaskShape,       &VisualParamsSnapshot::maskShape);
+    addSync(ParamIDs::maskSize,        pMaskSize,        &VisualParamsSnapshot::maskSize);
+    addSync(ParamIDs::maskFeather,     pMaskFeather,     &VisualParamsSnapshot::maskFeather);
+    addSync(ParamIDs::maskInvert,      pMaskInvert,      &VisualParamsSnapshot::maskInvert);
+    addSync(ParamIDs::maskHue,         pMaskHue,         &VisualParamsSnapshot::maskHue);
+
+    addSync(ParamIDs::wireWaveAmount,  pWireWaveAmount,  &VisualParamsSnapshot::wireWaveAmount);
+    addSync(ParamIDs::wireWaveFreq,    pWireWaveFreq,    &VisualParamsSnapshot::wireWaveFreq);
+    addSync(ParamIDs::wireWaveSpeed,   pWireWaveSpeed,   &VisualParamsSnapshot::wireWaveSpeed);
 }
 
 void AudioSyncVisualizerProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -436,6 +470,23 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.kaleidoRotation  = ld(pKaleidoRotation);
     s.kaleidoZoom      = ld(pKaleidoZoom);
     s.kaleidoHue       = ld(pKaleidoHue);
+
+    s.deconAmount      = ld(pDeconAmount);
+    s.deconBlock       = ld(pDeconBlock);
+    s.deconJitter      = ld(pDeconJitter);
+    s.deconColor       = ld(pDeconColor);
+    s.deconHue         = ld(pDeconHue);
+
+    s.maskAmount       = ld(pMaskAmount);
+    s.maskShape        = ld(pMaskShape);
+    s.maskSize         = ld(pMaskSize);
+    s.maskFeather      = ld(pMaskFeather);
+    s.maskInvert       = ld(pMaskInvert);
+    s.maskHue          = ld(pMaskHue);
+
+    s.wireWaveAmount   = ld(pWireWaveAmount);
+    s.wireWaveFreq     = ld(pWireWaveFreq);
+    s.wireWaveSpeed    = ld(pWireWaveSpeed);
 
     s.laserHue         = ld(pLaserHue);
     s.bezierHue        = ld(pBezierHue);
