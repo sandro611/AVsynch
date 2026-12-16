@@ -30,6 +30,7 @@ juce_add_plugin(AudioSyncVisualizer
     PLUGIN_CODE Asvz
 
     FORMATS VST3
+
     VST3_CATEGORIES Fx
 
     PRODUCT_NAME "AudioSyncVisualizer"
@@ -49,4 +50,19 @@ target_link_libraries(AudioSyncVisualizer
         juce::juce_audio_utils
         juce::juce_dsp
         juce::juce_gui_extra
-        juce
+        juce::juce_opengl
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags
+)
+
+target_compile_definitions(AudioSyncVisualizer
+    PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+)
+
+if(MSVC)
+    target_compile_options(AudioSyncVisualizer PRIVATE /bigobj)
+endif()
