@@ -6,6 +6,10 @@
 #include <atomic>
 #include <memory>
 
+#ifndef GLuint
+using GLuint = unsigned int;
+#endif
+
 class VisualizerCanvas : public juce::Component,
                          private juce::OpenGLRenderer
 {
@@ -27,23 +31,26 @@ private:
     AudioSyncVisualizerProcessor& proc;
     juce::OpenGLContext openGLContext;
 
-    std::atomic<int> glWidth  { 800 };
+    std::atomic<int> glWidth { 800 };
     std::atomic<int> glHeight { 600 };
 
     std::unique_ptr<juce::OpenGLShaderProgram> sceneShader;
     std::unique_ptr<juce::OpenGLShaderProgram> postShader;
 
-    juce::gl::GLuint vaoId = 0;
-    juce::gl::GLuint vboId = 0;
-    juce::gl::GLuint audioTexId = 0;
-    juce::gl::GLuint fboId = 0;
-    juce::gl::GLuint fboTexId = 0;
+    GLuint vaoId = 0;
+    GLuint vboId = 0;
+    GLuint audioTexId = 0;
+    GLuint fboId = 0;
+    GLuint fboTexId = 0;
+
     int fboWidth = 0;
     int fboHeight = 0;
 
     juce::OpenGLTexture userImageTex;
+
     uint64_t uploadedImageVer = 0;
     bool hasUserImage = false;
+
     float userImageW = 1.0f;
     float userImageH = 1.0f;
 
