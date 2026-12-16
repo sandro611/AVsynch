@@ -116,6 +116,12 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     pLensChromatic    = bind(ParamIDs::lensChromatic);
     pLensHue          = bind(ParamIDs::lensHue);
 
+    pKaleidoAmount    = bind(ParamIDs::kaleidoAmount);
+    pKaleidoSegments  = bind(ParamIDs::kaleidoSegments);
+    pKaleidoRotation  = bind(ParamIDs::kaleidoRotation);
+    pKaleidoZoom      = bind(ParamIDs::kaleidoZoom);
+    pKaleidoHue       = bind(ParamIDs::kaleidoHue);
+
     pLaserHue         = bind(ParamIDs::laserHue);
     pBezierHue        = bind(ParamIDs::bezierHue);
     pLightLeaksHue    = bind(ParamIDs::lightLeaksHue);
@@ -231,6 +237,12 @@ AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
     addSync(ParamIDs::lensStrength,     pLensStrength,     &VisualParamsSnapshot::lensStrength);
     addSync(ParamIDs::lensChromatic,    pLensChromatic,    &VisualParamsSnapshot::lensChromatic);
     addSync(ParamIDs::lensHue,          pLensHue,          &VisualParamsSnapshot::lensHue);
+
+    addSync(ParamIDs::kaleidoAmount,    pKaleidoAmount,    &VisualParamsSnapshot::kaleidoAmount);
+    addSync(ParamIDs::kaleidoSegments,  pKaleidoSegments,  &VisualParamsSnapshot::kaleidoSegments);
+    addSync(ParamIDs::kaleidoRotation,  pKaleidoRotation,  &VisualParamsSnapshot::kaleidoRotation);
+    addSync(ParamIDs::kaleidoZoom,      pKaleidoZoom,      &VisualParamsSnapshot::kaleidoZoom);
+    addSync(ParamIDs::kaleidoHue,       pKaleidoHue,       &VisualParamsSnapshot::kaleidoHue);
 }
 
 void AudioSyncVisualizerProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -418,6 +430,12 @@ VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() con
     s.lensStrength     = ld(pLensStrength);
     s.lensChromatic    = ld(pLensChromatic);
     s.lensHue          = ld(pLensHue);
+
+    s.kaleidoAmount    = ld(pKaleidoAmount);
+    s.kaleidoSegments  = ld(pKaleidoSegments);
+    s.kaleidoRotation  = ld(pKaleidoRotation);
+    s.kaleidoZoom      = ld(pKaleidoZoom);
+    s.kaleidoHue       = ld(pKaleidoHue);
 
     s.laserHue         = ld(pLaserHue);
     s.bezierHue        = ld(pBezierHue);
