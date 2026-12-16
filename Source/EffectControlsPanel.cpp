@@ -166,6 +166,15 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
 
     addCard(3, "15. Trails",        cCyan,   trailsAmount,     "Mix",        trailsDecay,      "Decay",     trailsDecay,      "Decay");
 
+      // Extra cards exposing the new options (category 3 = Post-FX)
+    addCard(3, "16. Laser Contrast", cCyan,  laserContrast, "Contrast", laserColorPick, "Colour", laserAmount, "Mix");
+    addCard(3, "17. Bezier Contrast",cCyan,  bezierContrast,"Contrast", bezierAmount,   "Mix",    bezierThickness, "Glow");
+    addCard(3, "18. Clouds Extra",   cViolet,cloudsSharpness,"Sharpness", cloudsColorMix, "Colour Mix", cloudsLayers, "Layers");
+    addCard(3, "19. Clouds Contrast",cViolet,cloudsContrast,"Contrast", cloudsAmount,   "Mix",    cloudsDensity,   "Density");
+    addCard(3, "20. Image Contrast", cAmber, imageContrast,  "Contrast", imageSaturation, "Saturation", imageBlur, "Blur");
+    addCard(3, "21. Image FX",       cAmber, imageEdgeGlow,  "Edge Glow", imageInvert,   "Invert", imageTint,       "Tint");
+    addCard(3, "22. Fire Contrast",  cAmber, fireContrast,   "Contrast", fireAmount,     "Mix",    fireHeight,      "Height");
+
     viewport.setViewedComponent(&cardsContainer, false);
     viewport.setScrollBarsShown(true, false);
     addAndMakeVisible(viewport);
