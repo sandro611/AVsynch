@@ -37,12 +37,24 @@ private:
 
     juce::Label statusLabel;
 
-    juce::Label gainLbl   { {}, "Gain" },   smoothLbl { {}, "Smooth" },
-                threshLbl { {}, "Beat" },   brightLbl { {}, "Bright" }, hueLbl { {}, "Hue" };
+    juce::Label gainLbl     { {}, "Gain" };
+    juce::Label smoothLbl   { {}, "Smooth" };
+    juce::Label threshLbl   { {}, "Beat" };
+    juce::Label brightLbl   { {}, "Bright" };
+    juce::Label hueLbl      { {}, "Hue" };
+    juce::Label contrastLbl { {}, "Contrast" };
+    juce::Label satLbl      { {}, "Sat" };
+    juce::Label reactLbl    { {}, "React" };
+    juce::Label rotXLbl     { {}, "RotX" };
+    juce::Label rotYLbl     { {}, "RotY" };
+
     juce::Slider gainSlider, smoothSlider, threshSlider, brightSlider, hueSlider;
+    juce::Slider contrastSlider, satSlider, reactSlider, rotXSlider, rotYSlider;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
         gainAttach, smoothAttach, threshAttach, brightAttach, hueAttach;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
+        contrastAttach, satAttach, reactAttach, rotXAttach, rotYAttach;
 
     std::unique_ptr<juce::FileChooser> fileChooser;
     float meterRms = 0.0f;
