@@ -49,10 +49,10 @@ uniform vec3 u_wireframe;
 uniform vec3 u_thunder;
 uniform vec3 u_fire;
 
-uniform vec4 u_warp;   // amount, scale, speed, hue
-uniform vec4 u_turb;   // amount, scale, octaves, speed
+uniform vec4 u_warp;
+uniform vec4 u_turb;
 uniform float u_turbHue;
-uniform vec4 u_lens;   // amount, strength, chromatic, hue
+uniform vec4 u_lens;
 
 uniform float u_laserContrast;
 uniform float u_laserColor;
@@ -337,7 +337,6 @@ void main()
     rp.y += u_sceneRot.y * 0.4 * cos(u_time * 0.25);
     p = mix(p, rp, 0.8);
 
-    // ---- WARP ----
     if (u_warp.x > 0.001)
     {
         float sc = max(u_warp.y, 0.1);
@@ -351,7 +350,6 @@ void main()
         p  += disp * amp * 2.0;
     }
 
-    // ---- TURBULENT DISPLACE ----
     if (u_turb.x > 0.001)
     {
         float sc = max(u_turb.y, 0.5);
@@ -380,7 +378,6 @@ void main()
         p  += disp * amp * 2.0;
     }
 
-    // ---- LENS DISTORTION ----
     if (u_lens.x > 0.001)
     {
         vec2 c = uv - 0.5;
@@ -530,6 +527,9 @@ uniform vec4  u_turb;
 uniform float u_turbHue;
 uniform vec4  u_lens;
 
+uniform vec4  u_kaleido;
+uniform float u_kaleidoHue;
+
 uniform float u_lightLeaksHue;
 uniform float u_heatMapHue;
 
@@ -645,7 +645,6 @@ void main()
         col = mix(col, trail, clamp(u_trails.x, 0.0, 1.0));
     }
 
-    // GLITCH
     if (u_glitch.x > 0.001)
     {
         float tick = floor(u_time * (10.0 + u_glitchSpeed * 20.0));
@@ -668,7 +667,6 @@ void main()
         col = mix(col, gcol, clamp(u_glitch.x, 0.0, 1.0));
     }
 
-    // SMEAR
     if (u_smear.x > 0.001)
     {
         float ang = u_smear.y * 6.28318 + u_time * 0.2 * u_smear.y;
@@ -687,7 +685,6 @@ void main()
         col = mix(col, acc, clamp(u_smear.x, 0.0, 1.0));
     }
 
-    // LENS chromatic aberration
     if (u_lens.x > 0.001 && u_lens.z > 0.001)
     {
         vec2 c = v_uv - 0.5;
@@ -698,6 +695,28 @@ void main()
         vec3 pb = texture(u_sceneTex, clamp(v_uv - dir * split, 0.001, 0.999)).rgb;
         col.r = pr.r;
         col.b = pb.b;
+    }
+
+    if (u_kaleido.x > 0.001)
+    {
+        float segs = max(u_kaleido.y, 3.0);
+        float ang  = u_kaleido.z * 6.28318 + u_time * 0.15;
+        float zoom = max(u_kaleido.w, 0.1);
+
+        vec2 c = v_uv - 0.5;
+        float r = length(c);
+        float a = atan(c.y, c.x) + ang;
+        float seg = 6.28318 / segs;
+
+        a = mod(a, seg);
+        a = abs(a - seg * 0.5);
+        r = mod(r * zoom, 0.5);
+        vec2 kuv = 0.5 + vec2(cos(a), sin(a)) * r;
+
+        vec3 kcol = texture(u_sceneTex, clamp(kuv, 0.001, 0.999)).rgb;
+        kcol = hueRotate(kcol, u_kaleidoHue * 6.28318 + u_beat * 0.3 * u_reactSens);
+
+        col = mix(col, kcol, clamp(u_kaleido.x, 0.0, 1.0));
     }
 
     if (u_hueShift > 0.001)
