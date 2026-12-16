@@ -4,6 +4,7 @@
 #include "PluginProcessor.h"
 #include "VisualizerCanvas.h"
 #include "EffectControlsPanel.h"
+#include "MixerPanel.h"
 #include <memory>
 #include <vector>
 
@@ -24,6 +25,9 @@ private:
     void updateGifFrame();
     void applyPreset(int presetId);
     void randomizeAll();
+    void savePresetToFile();
+    void loadPresetFromFile();
+    void initializeAll();
 
     AudioSyncVisualizerProcessor& proc;
 
@@ -35,12 +39,16 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> channelAttach;
 
     juce::ComboBox presetBox;
-    juce::TextButton uploadImgBtn { "Load Image..." };
-    juce::TextButton clearImgBtn  { "Clear" };
-    juce::TextButton uploadGifBtn { "Load GIF..." };
-    juce::TextButton clearGifBtn  { "Clear GIF" };
-    juce::TextButton randomizeBtn { "Randomize" };
-    juce::TextButton exportBtn    { "Export 1024 MP4" };
+    juce::TextButton savePresetBtn { "Save Preset..." };
+    juce::TextButton loadPresetBtn { "Load Preset..." };
+    juce::TextButton initBtn       { "Initialize" };
+    juce::TextButton uploadImgBtn  { "Load Image..." };
+    juce::TextButton clearImgBtn   { "Clear" };
+    juce::TextButton uploadGifBtn  { "Load GIF..." };
+    juce::TextButton clearGifBtn   { "Clear GIF" };
+    juce::TextButton randomizeBtn  { "Randomize" };
+    juce::TextButton mixerTabBtn   { "Mixer" };
+    juce::TextButton exportBtn     { "Export 1024 MP4" };
 
     juce::Label statusLabel;
 
@@ -72,6 +80,9 @@ private:
     int gifFrameIndex = 0;
     double gifNextFrameMs = 0.0;
     bool gifActive = false;
+
+    std::unique_ptr<MixerPanel> mixerPanel;
+    bool mixerVisible = false;
 
     juce::Random rng;
 
