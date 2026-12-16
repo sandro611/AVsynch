@@ -27,3 +27,18 @@ juce_add_plugin(AudioSyncVisualizer
     COPY_PLUGIN_AFTER_BUILD FALSE
 
     PLUGIN_MANUFACTURER_CODE Asyn
+    PLUGIN_CODE Asvz
+
+    FORMATS VST3
+
+    VST3_CATEGORIES Fx
+
+    PRODUCT_NAME "AudioSyncVisualizer"
+)
+
+target_sources(AudioSyncVisualizer
+    PRIVATE
+        Source/AudioAnalyzer.cpp
+        Source/EffectControlsPanel.cpp
+        Source/PluginEditor.cpp
+       
