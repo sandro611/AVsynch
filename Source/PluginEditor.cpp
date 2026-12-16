@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "Parameters.h"
+#include "GifDecoder.h"
 
 AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcessor& processor)
     : AudioProcessorEditor(&processor),
@@ -47,8 +48,34 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     addAndMakeVisible(uploadImgBtn);
 
     clearImgBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff334155));
-    clearImgBtn.onClick = [this] { proc.clearUploadedImage(); };
+    clearImgBtn.onClick = [this]
+    {
+        gifFrames.clear();
+        gifDelays.clear();
+        gifFrameIndex = 0;
+        gifActive = false;
+        proc.clearUploadedImage();
+    };
     addAndMakeVisible(clearImgBtn);
+
+    uploadGifBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff7c3aed));
+    uploadGifBtn.onClick = [this] { openGifChooser(); };
+    addAndMakeVisible(uploadGifBtn);
+
+    clearGifBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff334155));
+    clearGifBtn.onClick = [this]
+    {
+        gifFrames.clear();
+        gifDelays.clear();
+        gifFrameIndex = 0;
+        gifActive = false;
+        proc.clearUploadedImage();
+    };
+    addAndMakeVisible(clearGifBtn);
+
+    randomizeBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xffb45309));
+    randomizeBtn.onClick = [this] { randomizeAll(); };
+    addAndMakeVisible(randomizeBtn);
 
     exportBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff16a34a));
     exportBtn.onClick = [this]
@@ -100,7 +127,7 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     setupTopKnob(rotXLbl,      rotXSlider,      rotXAttach,      ParamIDs::sceneRotateX);
     setupTopKnob(rotYLbl,      rotYSlider,      rotYAttach,      ParamIDs::sceneRotateY);
 
-    startTimerHz(30);
+    startTimerHz(60);
 }
 
 AudioSyncVisualizerEditor::~AudioSyncVisualizerEditor()
@@ -115,6 +142,8 @@ void AudioSyncVisualizerEditor::timerCallback()
     const auto& analyzer = proc.getAudioAnalyzer();
     meterRms  = analyzer.getAtomicRMS();
     meterBeat = analyzer.getAtomicBeat();
+
+    updateGifFrame();
 
     if (canvas.isExporting())
         statusLabel.setText("Exporting 1024x1024 MP4...", juce::dontSendNotification);
@@ -140,9 +169,62 @@ void AudioSyncVisualizerEditor::openImageChooser()
         {
             auto img = juce::ImageFileFormat::loadFrom(file);
             if (img.isValid())
+            {
+                gifFrames.clear();
+                gifDelays.clear();
+                gifActive = false;
                 proc.setUploadedImage(img, file.getFullPathName());
+            }
         }
     });
+}
+
+void AudioSyncVisualizerEditor::openGifChooser()
+{
+    fileChooser = std::make_unique<juce::FileChooser>(
+        "Select GIF for Audio Visualizer",
+        juce::File::getSpecialLocation(juce::File::userPicturesDirectory),
+        "*.gif");
+
+    auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+    fileChooser->launchAsync(chooserFlags, [this](const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (!file.existsAsFile()) return;
+
+        auto anim = GifDecoder::decode(file);
+        if (!anim.valid || anim.frames.empty())
+        {
+            statusLabel.setText("Failed to decode GIF", juce::dontSendNotification);
+            return;
+        }
+
+        gifFrames = std::move(anim.frames);
+        gifDelays = std::move(anim.delaysMs);
+        gifFrameIndex = 0;
+        gifNextFrameMs = 0.0;
+        gifActive = true;
+
+        proc.setUploadedImage(gifFrames[0], file.getFullPathName());
+        statusLabel.setText("Loaded GIF: " + juce::String(gifFrames.size()) + " frames", juce::dontSendNotification);
+    });
+}
+
+void AudioSyncVisualizerEditor::updateGifFrame()
+{
+    if (!gifActive || gifFrames.empty())
+        return;
+
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (gifNextFrameMs == 0.0)
+        gifNextFrameMs = now + gifDelays[static_cast<size_t>(gifFrameIndex)];
+
+    if (now < gifNextFrameMs)
+        return;
+
+    gifFrameIndex = (gifFrameIndex + 1) % static_cast<int>(gifFrames.size());
+    gifNextFrameMs = now + gifDelays[static_cast<size_t>(gifFrameIndex)];
+    proc.setUploadedImage(gifFrames[static_cast<size_t>(gifFrameIndex)], {});
 }
 
 void AudioSyncVisualizerEditor::applyPreset(int presetId)
@@ -153,7 +235,6 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
             p->setValueNotifyingHost(p->convertTo0to1(val));
     };
 
-    // Zero out all effect mixes first
     const char* allMixes[] = {
         ParamIDs::laserAmount, ParamIDs::bezierAmount,
         ParamIDs::lightLeaksAmount, ParamIDs::cloudsAmount,
@@ -161,12 +242,13 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         ParamIDs::dofAmount, ParamIDs::wireframeAmount, ParamIDs::thunderAmount,
         ParamIDs::fireAmount,
         ParamIDs::glitchAmount, ParamIDs::smearAmount,
-        ParamIDs::warpAmount, ParamIDs::turbAmount, ParamIDs::lensAmount
+        ParamIDs::warpAmount, ParamIDs::turbAmount, ParamIDs::lensAmount,
+        ParamIDs::kaleidoAmount
     };
     for (const char* id : allMixes)
         setVal(id, 0.0f);
 
-    if (presetId == 1) // Cyber Laser
+    if (presetId == 1)
     {
         setVal(ParamIDs::laserAmount,     0.85f);
         setVal(ParamIDs::bezierAmount,    0.90f);
@@ -174,7 +256,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::glitchAmount,    0.25f);
         setVal(ParamIDs::smearAmount,     0.15f);
     }
-    else if (presetId == 2) // Thermal Storm
+    else if (presetId == 2)
     {
         setVal(ParamIDs::thunderAmount,   1.15f);
         setVal(ParamIDs::cloudsAmount,    0.85f);
@@ -182,7 +264,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::solarizeAmount,  0.35f);
         setVal(ParamIDs::turbAmount,      0.40f);
     }
-    else if (presetId == 3) // Nebula & Fire
+    else if (presetId == 3)
     {
         setVal(ParamIDs::fireAmount,       1.00f);
         setVal(ParamIDs::cloudsAmount,     0.70f);
@@ -190,7 +272,7 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::smearAmount,      0.35f);
         setVal(ParamIDs::warpAmount,       0.30f);
     }
-    else if (presetId == 4) // Image DOF Warp
+    else if (presetId == 4)
     {
         setVal(ParamIDs::imageAmount,      1.00f);
         setVal(ParamIDs::imageWarp,        0.55f);
@@ -199,6 +281,132 @@ void AudioSyncVisualizerEditor::applyPreset(int presetId)
         setVal(ParamIDs::lightLeaksAmount, 0.45f);
         setVal(ParamIDs::bezierAmount,     0.55f);
     }
+}
+
+void AudioSyncVisualizerEditor::randomizeAll()
+{
+    auto setVal = [this](const char* id, float val)
+    {
+        if (auto* p = proc.getAPVTS().getParameter(id))
+            p->setValueNotifyingHost(p->convertTo0to1(val));
+    };
+
+    auto rnd = [this](float lo, float hi) { return lo + rng.nextFloat() * (hi - lo); };
+    auto maybe = [this](float lo, float hi, float chance = 0.6f)
+    {
+        return (rng.nextFloat() < chance) ? (lo + rng.nextFloat() * (hi - lo)) : 0.0f;
+    };
+
+    setVal(ParamIDs::laserAmount,        maybe(0.2f, 1.1f));
+    setVal(ParamIDs::bezierAmount,       maybe(0.2f, 1.1f));
+    setVal(ParamIDs::lightLeaksAmount,   maybe(0.15f, 1.0f));
+    setVal(ParamIDs::cloudsAmount,       maybe(0.15f, 1.1f));
+    setVal(ParamIDs::imageAmount,        rnd(0.6f, 1.0f));
+    setVal(ParamIDs::solarizeAmount,     maybe(0.0f, 0.8f, 0.4f));
+    setVal(ParamIDs::heatMapAmount,      maybe(0.0f, 0.8f, 0.4f));
+    setVal(ParamIDs::dofAmount,          maybe(0.0f, 0.8f, 0.5f));
+    setVal(ParamIDs::wireframeAmount,    maybe(0.15f, 1.1f));
+    setVal(ParamIDs::thunderAmount,      maybe(0.15f, 1.0f, 0.5f));
+    setVal(ParamIDs::fireAmount,         maybe(0.0f, 1.0f, 0.4f));
+    setVal(ParamIDs::glitchAmount,       maybe(0.0f, 0.9f, 0.4f));
+    setVal(ParamIDs::smearAmount,        maybe(0.0f, 0.9f, 0.4f));
+    setVal(ParamIDs::warpAmount,         maybe(0.0f, 0.8f, 0.5f));
+    setVal(ParamIDs::turbAmount,         maybe(0.0f, 0.8f, 0.5f));
+    setVal(ParamIDs::lensAmount,         maybe(0.0f, 0.9f, 0.5f));
+    setVal(ParamIDs::kaleidoAmount,      maybe(0.0f, 0.8f, 0.4f));
+    setVal(ParamIDs::trailsAmount,       maybe(0.0f, 0.7f, 0.4f));
+
+    setVal(ParamIDs::laserSpeed,         rnd(0.3f, 2.2f));
+    setVal(ParamIDs::laserSpread,        rnd(0.2f, 0.9f));
+    setVal(ParamIDs::laserContrast,      rnd(0.6f, 1.8f));
+    setVal(ParamIDs::laserColorPick,     rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::bezierThickness,    rnd(0.15f, 0.9f));
+    setVal(ParamIDs::bezierHarmonics,    std::round(rnd(1.0f, 6.0f)));
+    setVal(ParamIDs::bezierContrast,     rnd(0.6f, 1.8f));
+
+    setVal(ParamIDs::lightLeaksWarmth,   rnd(0.0f, 1.0f));
+    setVal(ParamIDs::lightLeaksSpeed,    rnd(0.2f, 2.0f));
+
+    setVal(ParamIDs::cloudsDensity,      rnd(0.2f, 0.9f));
+    setVal(ParamIDs::cloudsSpeed,        rnd(0.15f, 2.0f));
+    setVal(ParamIDs::cloudsSharpness,    rnd(0.1f, 0.9f));
+    setVal(ParamIDs::cloudsColorMix,     rnd(0.0f, 1.0f));
+    setVal(ParamIDs::cloudsLayers,       std::round(rnd(2.0f, 5.0f)));
+    setVal(ParamIDs::cloudsContrast,     rnd(0.6f, 1.8f));
+
+    setVal(ParamIDs::imageScale,         rnd(0.6f, 1.6f));
+    setVal(ParamIDs::imageWarp,          rnd(0.1f, 0.8f));
+    setVal(ParamIDs::imageContrast,      rnd(0.7f, 1.6f));
+    setVal(ParamIDs::imageSaturation,    rnd(0.4f, 1.8f));
+    setVal(ParamIDs::imageBlur,          maybe(0.0f, 0.5f, 0.3f));
+    setVal(ParamIDs::imageEdgeGlow,      maybe(0.0f, 0.8f, 0.35f));
+    setVal(ParamIDs::imageParallaxX,     rnd(-0.7f, 0.7f));
+    setVal(ParamIDs::imageParallaxY,     rnd(-0.7f, 0.7f));
+    setVal(ParamIDs::imageParallaxDepth, rnd(0.2f, 0.9f));
+
+    setVal(ParamIDs::dofFocalDepth,      rnd(0.25f, 0.8f));
+    setVal(ParamIDs::dofAperture,        rnd(0.3f, 1.3f));
+
+    setVal(ParamIDs::wireframeDensity,   rnd(0.2f, 0.9f));
+    setVal(ParamIDs::wireframeTilt,      rnd(0.2f, 0.85f));
+
+    setVal(ParamIDs::thunderBolts,       std::round(rnd(1.0f, 5.0f)));
+    setVal(ParamIDs::thunderThresh,      rnd(0.15f, 0.75f));
+
+    setVal(ParamIDs::fireHeight,         rnd(0.3f, 1.0f));
+    setVal(ParamIDs::fireTurbulence,     rnd(0.3f, 1.3f));
+    setVal(ParamIDs::fireContrast,       rnd(0.6f, 1.8f));
+
+    setVal(ParamIDs::glitchBlock,        rnd(0.08f, 0.6f));
+    setVal(ParamIDs::glitchRGB,          rnd(0.2f, 1.2f));
+    setVal(ParamIDs::glitchSpeed,        rnd(0.3f, 2.0f));
+    setVal(ParamIDs::glitchHue,          rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::smearDirection,     rnd(0.0f, 1.0f));
+    setVal(ParamIDs::smearLength,        rnd(0.15f, 0.8f));
+    setVal(ParamIDs::smearHue,           rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::warpScale,          rnd(1.0f, 6.0f));
+    setVal(ParamIDs::warpSpeed,          rnd(0.2f, 2.0f));
+    setVal(ParamIDs::warpHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::turbScale,          rnd(2.0f, 12.0f));
+    setVal(ParamIDs::turbOctaves,        std::round(rnd(2.0f, 5.0f)));
+    setVal(ParamIDs::turbSpeed,          rnd(0.3f, 2.0f));
+    setVal(ParamIDs::turbHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::lensStrength,       rnd(-0.8f, 0.8f));
+    setVal(ParamIDs::lensChromatic,      maybe(0.0f, 0.8f, 0.5f));
+    setVal(ParamIDs::lensHue,            rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::kaleidoSegments,    std::round(rnd(3.0f, 16.0f)));
+    setVal(ParamIDs::kaleidoRotation,    rnd(0.0f, 1.0f));
+    setVal(ParamIDs::kaleidoZoom,        rnd(0.7f, 2.0f));
+    setVal(ParamIDs::kaleidoHue,         rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::trailsDecay,        rnd(0.6f, 0.96f));
+
+    setVal(ParamIDs::laserHue,           rnd(0.0f, 1.0f));
+    setVal(ParamIDs::bezierHue,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::lightLeaksHue,      rnd(0.0f, 1.0f));
+    setVal(ParamIDs::cloudsHue,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::wireframeHue,       rnd(0.0f, 1.0f));
+    setVal(ParamIDs::thunderHue,         rnd(0.0f, 1.0f));
+    setVal(ParamIDs::fireHue,            rnd(0.0f, 1.0f));
+    setVal(ParamIDs::solarizeHueShift,   rnd(0.0f, 1.0f));
+    setVal(ParamIDs::heatMapHue,         rnd(0.0f, 1.0f));
+
+    setVal(ParamIDs::masterBrightness,   rnd(0.85f, 1.35f));
+    setVal(ParamIDs::masterHue,          rnd(0.0f, 1.0f));
+    setVal(ParamIDs::masterContrast,     rnd(0.8f, 1.5f));
+    setVal(ParamIDs::masterSaturation,   rnd(0.7f, 1.5f));
+    setVal(ParamIDs::reactSensitivity,   rnd(0.5f, 2.2f));
+    setVal(ParamIDs::sceneRotateX,       rnd(-0.4f, 0.4f));
+    setVal(ParamIDs::sceneRotateY,       rnd(-0.4f, 0.4f));
+    setVal(ParamIDs::sceneRotateZ,       rnd(-0.6f, 0.6f));
+
+    statusLabel.setText("Randomized parameters", juce::dontSendNotification);
 }
 
 void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
@@ -239,6 +447,12 @@ void AudioSyncVisualizerEditor::resized()
     uploadImgBtn.setBounds(header.removeFromLeft(98).withHeight(26));
     header.removeFromLeft(4);
     clearImgBtn.setBounds(header.removeFromLeft(54).withHeight(26));
+    header.removeFromLeft(4);
+    uploadGifBtn.setBounds(header.removeFromLeft(92).withHeight(26));
+    header.removeFromLeft(4);
+    clearGifBtn.setBounds(header.removeFromLeft(78).withHeight(26));
+    header.removeFromLeft(4);
+    randomizeBtn.setBounds(header.removeFromLeft(96).withHeight(26));
     header.removeFromLeft(4);
     exportBtn.setBounds(header.removeFromLeft(120).withHeight(26));
 
