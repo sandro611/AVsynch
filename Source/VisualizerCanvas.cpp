@@ -94,26 +94,33 @@ void VisualizerCanvas::createOrResizeFBO(int w, int h)
     if (w == fboWidth && h == fboHeight && fboId != 0)
         return;
 
-    if (fboTexId != 0) { glDeleteTextures(1, &fboTexId); fboTexId = 0; }
-    if (fboId != 0)    { glDeleteFramebuffers(1, &fboId); fboId = 0; }
+    if (fboTexId != 0)       { glDeleteTextures(1, &fboTexId); fboTexId = 0; }
+    if (fboId != 0)          { glDeleteFramebuffers(1, &fboId); fboId = 0; }
+    if (prevFrameTexId != 0) { glDeleteTextures(1, &prevFrameTexId); prevFrameTexId = 0; }
+    if (prevFrameFboId != 0) { glDeleteFramebuffers(1, &prevFrameFboId); prevFrameFboId = 0; }
 
     fboWidth = w;
     fboHeight = h;
 
-    glGenTextures(1, &fboTexId);
-    glBindTexture(GL_TEXTURE_2D, fboTexId);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
+    auto makeFbo = [](juce::gl::GLuint& tex, juce::gl::GLuint& fbo, int fw, int fh)
+    {
+        glGenTextures(1, &tex);
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, fw, fh, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
 
-    glGenFramebuffers(1, &fboId);
-    glBindFramebuffer(GL_FRAMEBUFFER, fboId);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fboTexId, 0);
+        glGenFramebuffers(1, &fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    };
 
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    makeFbo(fboTexId, fboId, w, h);
+    makeFbo(prevFrameTexId, prevFrameFboId, w, h);
 }
 
 void VisualizerCanvas::createExportFBO(int w, int h)
@@ -173,101 +180,7 @@ void VisualizerCanvas::endExport()
 
 void VisualizerCanvas::drawPasses(int w, int h)
 {
-    using namespace juce::gl;
-
-    auto drawQuad = [this](juce::OpenGLShaderProgram& prog)
-    {
-        glBindVertexArray(vaoId);
-        glBindBuffer(GL_ARRAY_BUFFER, vboId);
-        const GLint loc = glGetAttribLocation(prog.getProgramID(), "a_pos");
-        if (loc >= 0)
-        {
-            glEnableVertexAttribArray(static_cast<GLuint>(loc));
-            glVertexAttribPointer(static_cast<GLuint>(loc), 2, GL_FLOAT, GL_FALSE, 0, nullptr);
-            glDrawArrays(GL_TRIANGLES, 0, 6);
-            glDisableVertexAttribArray(static_cast<GLuint>(loc));
-        }
-    };
-
-    const auto params = proc.getVisualParamsSnapshot();
-    auto& analyzer = proc.getAudioAnalyzer();
-    analyzer.processAndPackTexture(params.inputGain, params.smoothing, params.beatThreshold);
-    const auto metrics = analyzer.getMetrics();
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, audioTexId);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, AudioAnalyzer::numBins, 2,
-                    GL_RGBA, GL_UNSIGNED_BYTE, analyzer.getTextureBytes().data());
-
-    const uint64_t curVer = proc.getImageVersion();
-    if (curVer != uploadedImageVer)
-    {
-        uploadedImageVer = curVer;
-        auto img = proc.getUploadedImageCopy();
-        if (img.isValid())
-        {
-            userImageTex.loadImage(img);
-            userImageW = static_cast<float>(img.getWidth());
-            userImageH = static_cast<float>(img.getHeight());
-            hasUserImage = true;
-        }
-        else
-        {
-            userImageTex.release();
-            hasUserImage = false;
-        }
-    }
-
-    const float elapsed = static_cast<float>(juce::Time::getMillisecondCounterHiRes() * 0.001 - startTimeSec);
-
-    // Scene pass
-    glBindFramebuffer(GL_FRAMEBUFFER, fboId);
-    glViewport(0, 0, w, h);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_BLEND);
-
-    sceneShader->use();
-    sceneShader->setUniform("u_resolution", static_cast<float>(w), static_cast<float>(h));
-    sceneShader->setUniform("u_time", elapsed);
-    sceneShader->setUniform("u_rms",  metrics.rms);
-    sceneShader->setUniform("u_peak", metrics.peak);
-    sceneShader->setUniform("u_bass", metrics.bass);
-    sceneShader->setUniform("u_mid",  metrics.mid);
-    sceneShader->setUniform("u_high", metrics.high);
-    sceneShader->setUniform("u_beat", metrics.beat);
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, audioTexId);
-    sceneShader->setUniform("u_audioTex", 0);
-
-    glActiveTexture(GL_TEXTURE1);
-    if (hasUserImage)
-        userImageTex.bind();
-    else
-        glBindTexture(GL_TEXTURE_2D, 0);
-    sceneShader->setUniform("u_userImageTex", 1);
-    sceneShader->setUniform("u_hasImage", hasUserImage ? 1.0f : 0.0f);
-    sceneShader->setUniform("u_imageRes", userImageW, userImageH);
-
-    sceneShader->setUniform("u_laser",     params.laserAmount, params.laserSpeed, params.laserSpread);
-    sceneShader->setUniform("u_bezier",    params.bezierAmount, params.bezierThickness, params.bezierHarmonics);
-    sceneShader->setUniform("u_geometry",  params.geometryAmount, params.geometrySides, params.geometrySpin);
-    sceneShader->setUniform("u_clouds",    params.cloudsAmount, params.cloudsDensity, params.cloudsSpeed);
-    sceneShader->setUniform("u_image",     params.imageAmount, params.imageScale, params.imageWarp);
-    sceneShader->setUniform("u_wireframe", params.wireframeAmount, params.wireframeDensity, params.wireframeTilt);
-    sceneShader->setUniform("u_thunder",   params.thunderAmount, params.thunderBolts, params.thunderThresh);
-    sceneShader->setUniform("u_fire",      params.fireAmount, params.fireHeight, params.fireTurbulence);
-    sceneShader->setUniform("u_ripple",    params.rippleAmount, params.rippleFreq, params.rippleSpeed);
-
-    drawQuad(*sceneShader);
-
-    // Post pass — render to the supplied target FBO is done by the caller;
-    // this function renders scene into fboId, then post into whatever is bound.
-    // To keep both normal and export paths simple, the caller binds the final
-    // framebuffer before calling us. For normal rendering that's prevFbo;
-    // for export it's exportFboId. We therefore need to render post into the
-    // current binding. So bind post target explicitly here:
-    // (Handled by caller-provided target — see renderOpenGL / export code.)
+    (void) w; (void) h;
 }
 
 void VisualizerCanvas::renderOpenGL()
@@ -298,7 +211,7 @@ void VisualizerCanvas::renderOpenGL()
         }
     };
 
-    auto runPasses = [&](int targetW, int targetH, GLuint finalFbo)
+    auto runPasses = [&](int targetW, int targetH, GLuint finalFbo, GLuint prevTex)
     {
         const auto params = proc.getVisualParamsSnapshot();
         auto& analyzer = proc.getAudioAnalyzer();
@@ -331,7 +244,6 @@ void VisualizerCanvas::renderOpenGL()
 
         const float elapsed = static_cast<float>(juce::Time::getMillisecondCounterHiRes() * 0.001 - startTimeSec);
 
-        // Scene pass -> fboId
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
         glViewport(0, 0, targetW, targetH);
         glDisable(GL_DEPTH_TEST);
@@ -370,9 +282,16 @@ void VisualizerCanvas::renderOpenGL()
         sceneShader->setUniform("u_fire",      params.fireAmount, params.fireHeight, params.fireTurbulence);
         sceneShader->setUniform("u_ripple",    params.rippleAmount, params.rippleFreq, params.rippleSpeed);
 
+        sceneShader->setUniform("u_laserHue",     params.laserHue);
+        sceneShader->setUniform("u_bezierHue",    params.bezierHue);
+        sceneShader->setUniform("u_geometryHue",  params.geometryHue);
+        sceneShader->setUniform("u_cloudsHue",    params.cloudsHue);
+        sceneShader->setUniform("u_wireframeHue", params.wireframeHue);
+        sceneShader->setUniform("u_thunderHue",   params.thunderHue);
+        sceneShader->setUniform("u_fireHue",      params.fireHue);
+
         drawQuad(*sceneShader);
 
-        // Post pass -> finalFbo
         glBindFramebuffer(GL_FRAMEBUFFER, finalFbo);
         glViewport(0, 0, targetW, targetH);
 
@@ -384,6 +303,10 @@ void VisualizerCanvas::renderOpenGL()
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, audioTexId);
         postShader->setUniform("u_audioTex", 1);
+
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, prevTex);
+        postShader->setUniform("u_prevFrameTex", 2);
 
         postShader->setUniform("u_resolution", static_cast<float>(targetW), static_cast<float>(targetH));
         postShader->setUniform("u_time", elapsed);
@@ -401,19 +324,22 @@ void VisualizerCanvas::renderOpenGL()
         postShader->setUniform("u_solarize",   params.solarizeAmount, params.solarizeThresh, params.solarizeHue);
         postShader->setUniform("u_heatMap",    params.heatMapAmount, params.heatMapSens, params.heatMapPalette);
         postShader->setUniform("u_grains",     params.grainsAmount, params.grainsSize, params.grainsSpeed);
+        postShader->setUniform("u_trails",     params.trailsAmount, params.trailsDecay);
+
+        postShader->setUniform("u_lightLeaksHue", params.lightLeaksHue);
+        postShader->setUniform("u_grainsHue",     params.grainsHue);
+        postShader->setUniform("u_heatMapHue",    params.heatMapHue);
 
         drawQuad(*postShader);
     };
 
     if (exporting.load(std::memory_order_acquire))
     {
-        // Ensure the intermediate scene FBO matches the export resolution
         createOrResizeFBO(exportWidth, exportHeight);
         createExportFBO(exportWidth, exportHeight);
 
-        runPasses(exportWidth, exportHeight, exportFboId);
+        runPasses(exportWidth, exportHeight, exportFboId, prevFrameTexId);
 
-        // Read back and feed FFmpeg (RGBA, flip vertically)
         std::vector<uint8_t> pixels(static_cast<size_t>(exportWidth) * exportHeight * 4);
         glBindFramebuffer(GL_FRAMEBUFFER, exportFboId);
         glReadPixels(0, 0, exportWidth, exportHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
@@ -435,12 +361,56 @@ void VisualizerCanvas::renderOpenGL()
     }
     else
     {
-        runPasses(w, h, static_cast<GLuint>(prevFbo));
+        runPasses(w, h, static_cast<GLuint>(prevFbo), prevFrameTexId);
+
+        // Re-render post pass into prevFrameFboId for trails feedback next frame
+        glBindFramebuffer(GL_FRAMEBUFFER, prevFrameFboId);
+        glViewport(0, 0, w, h);
+
+        const auto params = proc.getVisualParamsSnapshot();
+        const auto metrics = proc.getAudioAnalyzer().getMetrics();
+        const float elapsed = static_cast<float>(juce::Time::getMillisecondCounterHiRes() * 0.001 - startTimeSec);
+
+        postShader->use();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, fboTexId);
+        postShader->setUniform("u_sceneTex", 0);
+
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, audioTexId);
+        postShader->setUniform("u_audioTex", 1);
+
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, prevFrameTexId);
+        postShader->setUniform("u_prevFrameTex", 2);
+
+        postShader->setUniform("u_resolution", static_cast<float>(w), static_cast<float>(h));
+        postShader->setUniform("u_time", elapsed);
+        postShader->setUniform("u_rms",  metrics.rms);
+        postShader->setUniform("u_bass", metrics.bass);
+        postShader->setUniform("u_mid",  metrics.mid);
+        postShader->setUniform("u_high", metrics.high);
+        postShader->setUniform("u_beat", metrics.beat);
+        postShader->setUniform("u_brightness", params.masterBrightness);
+        postShader->setUniform("u_hueShift",   params.masterHue);
+        postShader->setUniform("u_dof",        params.dofAmount, params.dofFocalDepth, params.dofAperture);
+        postShader->setUniform("u_lightLeaks", params.lightLeaksAmount, params.lightLeaksWarmth, params.lightLeaksSpeed);
+        postShader->setUniform("u_solarize",   params.solarizeAmount, params.solarizeThresh, params.solarizeHue);
+        postShader->setUniform("u_heatMap",    params.heatMapAmount, params.heatMapSens, params.heatMapPalette);
+        postShader->setUniform("u_grains",     params.grainsAmount, params.grainsSize, params.grainsSpeed);
+        postShader->setUniform("u_trails",     params.trailsAmount, params.trailsDecay);
+        postShader->setUniform("u_lightLeaksHue", params.lightLeaksHue);
+        postShader->setUniform("u_grainsHue",     params.grainsHue);
+        postShader->setUniform("u_heatMapHue",    params.heatMapHue);
+
+        drawQuad(*postShader);
+        glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(prevFbo));
     }
 
-    // Restore clean GL state for JUCE UI rendering
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
@@ -460,13 +430,15 @@ void VisualizerCanvas::releaseGLResources()
     postShader.reset();
     userImageTex.release();
 
-    if (audioTexId != 0)  { glDeleteTextures(1, &audioTexId); audioTexId = 0; }
-    if (fboTexId != 0)    { glDeleteTextures(1, &fboTexId); fboTexId = 0; }
-    if (fboId != 0)       { glDeleteFramebuffers(1, &fboId); fboId = 0; }
-    if (exportTexId != 0) { glDeleteTextures(1, &exportTexId); exportTexId = 0; }
-    if (exportFboId != 0) { glDeleteFramebuffers(1, &exportFboId); exportFboId = 0; }
-    if (vboId != 0)       { glDeleteBuffers(1, &vboId); vboId = 0; }
-    if (vaoId != 0)       { glDeleteVertexArrays(1, &vaoId); vaoId = 0; }
+    if (audioTexId != 0)      { glDeleteTextures(1, &audioTexId); audioTexId = 0; }
+    if (fboTexId != 0)        { glDeleteTextures(1, &fboTexId); fboTexId = 0; }
+    if (fboId != 0)           { glDeleteFramebuffers(1, &fboId); fboId = 0; }
+    if (prevFrameTexId != 0)  { glDeleteTextures(1, &prevFrameTexId); prevFrameTexId = 0; }
+    if (prevFrameFboId != 0)  { glDeleteFramebuffers(1, &prevFrameFboId); prevFrameFboId = 0; }
+    if (exportTexId != 0)     { glDeleteTextures(1, &exportTexId); exportTexId = 0; }
+    if (exportFboId != 0)     { glDeleteFramebuffers(1, &exportFboId); exportFboId = 0; }
+    if (vboId != 0)           { glDeleteBuffers(1, &vboId); vboId = 0; }
+    if (vaoId != 0)           { glDeleteVertexArrays(1, &vaoId); vaoId = 0; }
     fboWidth = fboHeight = 0;
     exportFboW = exportFboH = 0;
 }
