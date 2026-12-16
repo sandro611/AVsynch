@@ -27,12 +27,47 @@ jobs:
       - name: Setup Ninja
         uses: seanmiddleditch/gha-setup-ninja@v5
 
-      - name: Show Environment
+      - name: Check Tools
         shell: pwsh
         run: |
           cmake --version
           ninja --version
 
-      - name: Configure CMake
+      - name: Configure
         run: |
-          cmake -B build -G Ninja -
+          cmake -S . -B build -G Ninja
+
+      - name: Build
+        run: |
+          cmake --build build
+
+      - name: Make Dist Folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist
+
+      - name: Collect Artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem build -Recurse
+
+          $vst3 = Get-ChildItem build -Recurse -Filter "*.vst3" |
+            Select-Object -First 1
+
+          if ($vst3) {
+            Copy-Item $vst3.FullName dist -Recurse -Force
+          }
+
+          $exe = Get-ChildItem build -Recurse -Filter "*.exe" |
+            Where-Object { $_.Name -notmatch "cmake|ninja" } |
+            Select-Object -First 1
+
+          if ($exe) {
+            Copy-Item $exe.FullName dist -Force
+          }
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AudioSyncVisualizer-Windows-x64
+          path: dist
