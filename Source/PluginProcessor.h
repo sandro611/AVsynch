@@ -67,6 +67,12 @@ private:
     std::atomic<float>* pBeatThreshold = nullptr;
     std::atomic<float>* pMasterBrightness = nullptr;
     std::atomic<float>* pMasterHue = nullptr;
+    std::atomic<float>* pMasterContrast = nullptr;
+    std::atomic<float>* pMasterSaturation = nullptr;
+    std::atomic<float>* pReactSensitivity = nullptr;
+    std::atomic<float>* pSceneRotateX = nullptr;
+    std::atomic<float>* pSceneRotateY = nullptr;
+    std::atomic<float>* pSceneRotateZ = nullptr;
     std::atomic<float>* pSyncDepth = nullptr;
 
     std::atomic<float>* pTrailsAmount = nullptr;
@@ -75,10 +81,13 @@ private:
     std::atomic<float>* pLaserAmount = nullptr;
     std::atomic<float>* pLaserSpeed = nullptr;
     std::atomic<float>* pLaserSpread = nullptr;
+    std::atomic<float>* pLaserContrast = nullptr;
+    std::atomic<float>* pLaserColorPick = nullptr;
 
     std::atomic<float>* pBezierAmount = nullptr;
     std::atomic<float>* pBezierThickness = nullptr;
     std::atomic<float>* pBezierHarmonics = nullptr;
+    std::atomic<float>* pBezierContrast = nullptr;
 
     std::atomic<float>* pGrainsAmount = nullptr;
     std::atomic<float>* pGrainsSize = nullptr;
@@ -95,10 +104,20 @@ private:
     std::atomic<float>* pCloudsAmount = nullptr;
     std::atomic<float>* pCloudsDensity = nullptr;
     std::atomic<float>* pCloudsSpeed = nullptr;
+    std::atomic<float>* pCloudsSharpness = nullptr;
+    std::atomic<float>* pCloudsColorMix = nullptr;
+    std::atomic<float>* pCloudsLayers = nullptr;
+    std::atomic<float>* pCloudsContrast = nullptr;
 
     std::atomic<float>* pImageAmount = nullptr;
     std::atomic<float>* pImageScale = nullptr;
     std::atomic<float>* pImageWarp = nullptr;
+    std::atomic<float>* pImageContrast = nullptr;
+    std::atomic<float>* pImageSaturation = nullptr;
+    std::atomic<float>* pImageBlur = nullptr;
+    std::atomic<float>* pImageEdgeGlow = nullptr;
+    std::atomic<float>* pImageInvert = nullptr;
+    std::atomic<float>* pImageTint = nullptr;
 
     std::atomic<float>* pSolarizeAmount = nullptr;
     std::atomic<float>* pSolarizeThresh = nullptr;
@@ -123,6 +142,7 @@ private:
     std::atomic<float>* pFireAmount = nullptr;
     std::atomic<float>* pFireHeight = nullptr;
     std::atomic<float>* pFireTurbulence = nullptr;
+    std::atomic<float>* pFireContrast = nullptr;
 
     std::atomic<float>* pRippleAmount = nullptr;
     std::atomic<float>* pRippleFreq = nullptr;
