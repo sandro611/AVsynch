@@ -1,0 +1,9 @@
+build/
+out/
+cmake-build-*/
+_deps/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+.vs/

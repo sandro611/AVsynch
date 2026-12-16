@@ -1,0 +1,20 @@
+AudioSyncVisualizer/
+├── .github/
+│   └── workflows/
+│       └── build-windows.yml
+├── .gitignore
+├── CMakeLists.txt
+├── README.md
+└── Source/
+    ├── AudioAnalyzer.h
+    ├── AudioAnalyzer.cpp
+    ├── EffectControlsPanel.h
+    ├── EffectControlsPanel.cpp
+    ├── Parameters.h
+    ├── PluginEditor.h
+    ├── PluginEditor.cpp
+    ├── PluginProcessor.h
+    ├── PluginProcessor.cpp
+    ├── Shaders.h
+    ├── VisualizerCanvas.h
+    └── VisualizerCanvas.cpp

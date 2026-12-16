@@ -1,0 +1,323 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+AudioSyncVisualizerProcessor::AudioSyncVisualizerProcessor()
+    : AudioProcessor(BusesProperties()
+                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
+                         .withInput("Sidechain", juce::AudioChannelSet::stereo(), false)),
+      apvts(*this, nullptr, "PARAMS", createParameterLayout())
+{
+    auto bind = [this](const char* id) { return apvts.getRawParameterValue(id); };
+
+    pChannelSelect    = bind(ParamIDs::channelSelect);
+    pInputGain        = bind(ParamIDs::inputGain);
+    pSmoothing        = bind(ParamIDs::smoothing);
+    pBeatThreshold    = bind(ParamIDs::beatThreshold);
+    pMasterBrightness = bind(ParamIDs::masterBrightness);
+    pMasterHue        = bind(ParamIDs::masterHue);
+
+    pLaserAmount      = bind(ParamIDs::laserAmount);
+    pLaserSpeed       = bind(ParamIDs::laserSpeed);
+    pLaserSpread      = bind(ParamIDs::laserSpread);
+
+    pBezierAmount     = bind(ParamIDs::bezierAmount);
+    pBezierThickness  = bind(ParamIDs::bezierThickness);
+    pBezierHarmonics  = bind(ParamIDs::bezierHarmonics);
+
+    pGrainsAmount     = bind(ParamIDs::grainsAmount);
+    pGrainsSize       = bind(ParamIDs::grainsSize);
+    pGrainsSpeed      = bind(ParamIDs::grainsSpeed);
+
+    pLightLeaksAmount = bind(ParamIDs::lightLeaksAmount);
+    pLightLeaksWarmth = bind(ParamIDs::lightLeaksWarmth);
+    pLightLeaksSpeed  = bind(ParamIDs::lightLeaksSpeed);
+
+    pGeometryAmount   = bind(ParamIDs::geometryAmount);
+    pGeometrySides    = bind(ParamIDs::geometrySides);
+    pGeometrySpin     = bind(ParamIDs::geometrySpin);
+
+    pCloudsAmount     = bind(ParamIDs::cloudsAmount);
+    pCloudsDensity    = bind(ParamIDs::cloudsDensity);
+    pCloudsSpeed      = bind(ParamIDs::cloudsSpeed);
+
+    pImageAmount      = bind(ParamIDs::imageAmount);
+    pImageScale       = bind(ParamIDs::imageScale);
+    pImageWarp        = bind(ParamIDs::imageWarp);
+
+    pSolarizeAmount   = bind(ParamIDs::solarizeAmount);
+    pSolarizeThresh   = bind(ParamIDs::solarizeThresh);
+    pSolarizeHue      = bind(ParamIDs::solarizeHue);
+
+    pHeatMapAmount    = bind(ParamIDs::heatMapAmount);
+    pHeatMapSens      = bind(ParamIDs::heatMapSens);
+    pHeatMapPalette   = bind(ParamIDs::heatMapPalette);
+
+    pDofAmount        = bind(ParamIDs::dofAmount);
+    pDofFocalDepth    = bind(ParamIDs::dofFocalDepth);
+    pDofAperture      = bind(ParamIDs::dofAperture);
+
+    pWireframeAmount  = bind(ParamIDs::wireframeAmount);
+    pWireframeDensity = bind(ParamIDs::wireframeDensity);
+    pWireframeTilt    = bind(ParamIDs::wireframeTilt);
+
+    pThunderAmount    = bind(ParamIDs::thunderAmount);
+    pThunderBolts     = bind(ParamIDs::thunderBolts);
+    pThunderThresh    = bind(ParamIDs::thunderThresh);
+
+    pFireAmount       = bind(ParamIDs::fireAmount);
+    pFireHeight       = bind(ParamIDs::fireHeight);
+    pFireTurbulence   = bind(ParamIDs::fireTurbulence);
+
+    pRippleAmount     = bind(ParamIDs::rippleAmount);
+    pRippleFreq       = bind(ParamIDs::rippleFreq);
+    pRippleSpeed      = bind(ParamIDs::rippleSpeed);
+}
+
+void AudioSyncVisualizerProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+{
+    analyzer.setSampleRate(sampleRate);
+    monoScratch.resize(static_cast<size_t>(std::max(512, samplesPerBlock)), 0.0f);
+}
+
+void AudioSyncVisualizerProcessor::releaseResources()
+{
+}
+
+bool AudioSyncVisualizerProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+{
+    const auto mainIn  = layouts.getMainInputChannelSet();
+    const auto mainOut = layouts.getMainOutputChannelSet();
+
+    if (mainIn != mainOut)
+        return false;
+
+    if (mainIn != juce::AudioChannelSet::mono() && mainIn != juce::AudioChannelSet::stereo())
+        return false;
+
+    if (layouts.inputBuses.size() > 1)
+    {
+        const auto scIn = layouts.inputBuses[1];
+        if (!scIn.isDisabled() && scIn != juce::AudioChannelSet::mono() && scIn != juce::AudioChannelSet::stereo())
+            return false;
+    }
+
+    return true;
+}
+
+void AudioSyncVisualizerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    const int numSamples = buffer.getNumSamples();
+    if (numSamples <= 0)
+        return;
+
+    if (static_cast<int>(monoScratch.size()) < numSamples)
+        return; // Real-time safety guard
+
+    auto mainBus = getBusBuffer(buffer, true, 0);
+    auto scBus   = (getBusCount(true) > 1) ? getBusBuffer(buffer, true, 1) : mainBus;
+
+    const int mode = static_cast<int>(pChannelSelect->load(std::memory_order_relaxed) + 0.5f);
+    const bool useSidechain = (mode >= 5) && (scBus.getNumChannels() > 0);
+    const auto& srcBus = useSidechain ? scBus : mainBus;
+    const int srcChans = srcBus.getNumChannels();
+
+    if (srcChans > 0)
+    {
+        const float* ch0 = srcBus.getReadPointer(0);
+        const float* ch1 = (srcChans > 1) ? srcBus.getReadPointer(1) : ch0;
+
+        switch (mode)
+        {
+            case 1: // Main L
+            case 6: // Sidechain L
+                std::copy_n(ch0, numSamples, monoScratch.data());
+                break;
+
+            case 2: // Main R
+            case 7: // Sidechain R
+                std::copy_n(ch1, numSamples, monoScratch.data());
+                break;
+
+            case 4: // Side (L - R)
+                for (int i = 0; i < numSamples; ++i)
+                    monoScratch[static_cast<size_t>(i)] = 0.5f * (ch0[i] - ch1[i]);
+                break;
+
+            case 0: // Main Stereo Mix
+            case 3: // Mid
+            case 5: // Sidechain Mix
+            default:
+                for (int i = 0; i < numSamples; ++i)
+                    monoScratch[static_cast<size_t>(i)] = 0.5f * (ch0[i] + ch1[i]);
+                break;
+        }
+
+        analyzer.pushSamples(monoScratch.data(), numSamples);
+    }
+
+    // Transparent pass-through: keep main output audio untouched; clear any unused extra output channels
+    const int totalIn  = getTotalNumInputChannels();
+    const int totalOut = getTotalNumOutputChannels();
+    for (int ch = totalIn; ch < totalOut; ++ch)
+        buffer.clear(ch, 0, numSamples);
+}
+
+VisualParamsSnapshot AudioSyncVisualizerProcessor::getVisualParamsSnapshot() const noexcept
+{
+    auto ld = [](const std::atomic<float>* p) { return p->load(std::memory_order_relaxed); };
+    VisualParamsSnapshot s;
+    s.inputGain        = ld(pInputGain);
+    s.smoothing        = ld(pSmoothing);
+    s.beatThreshold    = ld(pBeatThreshold);
+    s.masterBrightness = ld(pMasterBrightness);
+    s.masterHue        = ld(pMasterHue);
+
+    s.laserAmount      = ld(pLaserAmount);
+    s.laserSpeed       = ld(pLaserSpeed);
+    s.laserSpread      = ld(pLaserSpread);
+
+    s.bezierAmount     = ld(pBezierAmount);
+    s.bezierThickness  = ld(pBezierThickness);
+    s.bezierHarmonics  = ld(pBezierHarmonics);
+
+    s.grainsAmount     = ld(pGrainsAmount);
+    s.grainsSize       = ld(pGrainsSize);
+    s.grainsSpeed      = ld(pGrainsSpeed);
+
+    s.lightLeaksAmount = ld(pLightLeaksAmount);
+    s.lightLeaksWarmth = ld(pLightLeaksWarmth);
+    s.lightLeaksSpeed  = ld(pLightLeaksSpeed);
+
+    s.geometryAmount   = ld(pGeometryAmount);
+    s.geometrySides    = ld(pGeometrySides);
+    s.geometrySpin     = ld(pGeometrySpin);
+
+    s.cloudsAmount     = ld(pCloudsAmount);
+    s.cloudsDensity    = ld(pCloudsDensity);
+    s.cloudsSpeed      = ld(pCloudsSpeed);
+
+    s.imageAmount      = ld(pImageAmount);
+    s.imageScale       = ld(pImageScale);
+    s.imageWarp        = ld(pImageWarp);
+
+    s.solarizeAmount   = ld(pSolarizeAmount);
+    s.solarizeThresh   = ld(pSolarizeThresh);
+    s.solarizeHue      = ld(pSolarizeHue);
+
+    s.heatMapAmount    = ld(pHeatMapAmount);
+    s.heatMapSens      = ld(pHeatMapSens);
+    s.heatMapPalette   = ld(pHeatMapPalette);
+
+    s.dofAmount        = ld(pDofAmount);
+    s.dofFocalDepth    = ld(pDofFocalDepth);
+    s.dofAperture      = ld(pDofAperture);
+
+    s.wireframeAmount  = ld(pWireframeAmount);
+    s.wireframeDensity = ld(pWireframeDensity);
+    s.wireframeTilt    = ld(pWireframeTilt);
+
+    s.thunderAmount    = ld(pThunderAmount);
+    s.thunderBolts     = ld(pThunderBolts);
+    s.thunderThresh    = ld(pThunderThresh);
+
+    s.fireAmount       = ld(pFireAmount);
+    s.fireHeight       = ld(pFireHeight);
+    s.fireTurbulence   = ld(pFireTurbulence);
+
+    s.rippleAmount     = ld(pRippleAmount);
+    s.rippleFreq       = ld(pRippleFreq);
+    s.rippleSpeed      = ld(pRippleSpeed);
+    return s;
+}
+
+void AudioSyncVisualizerProcessor::setUploadedImage(const juce::Image& img, const juce::String& filePath)
+{
+    juce::Image converted = img;
+    if (converted.isValid())
+    {
+        constexpr int maxDim = 2048;
+        if (converted.getWidth() > maxDim || converted.getHeight() > maxDim)
+        {
+            const float scale = static_cast<float>(maxDim) / static_cast<float>(std::max(converted.getWidth(), converted.getHeight()));
+            converted = converted.rescaled(
+                std::max(1, juce::roundToInt(converted.getWidth() * scale)),
+                std::max(1, juce::roundToInt(converted.getHeight() * scale)));
+        }
+        converted = converted.convertedToFormat(juce::Image::ARGB);
+    }
+
+    {
+        const juce::ScopedLock sl(imageLock);
+        uploadedImage = converted;
+        uploadedImagePath = filePath;
+    }
+    imageVersion.fetch_add(1, std::memory_order_release);
+}
+
+void AudioSyncVisualizerProcessor::clearUploadedImage()
+{
+    {
+        const juce::ScopedLock sl(imageLock);
+        uploadedImage = {};
+        uploadedImagePath.clear();
+    }
+    imageVersion.fetch_add(1, std::memory_order_release);
+}
+
+juce::Image AudioSyncVisualizerProcessor::getUploadedImageCopy() const
+{
+    const juce::ScopedLock sl(imageLock);
+    return uploadedImage;
+}
+
+juce::String AudioSyncVisualizerProcessor::getUploadedImagePath() const
+{
+    const juce::ScopedLock sl(imageLock);
+    return uploadedImagePath;
+}
+
+void AudioSyncVisualizerProcessor::getStateInformation(juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    {
+        const juce::ScopedLock sl(imageLock);
+        state.setProperty("uploadedImagePath", uploadedImagePath, nullptr);
+    }
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    copyXmlToBinary(*xml, destData);
+}
+
+void AudioSyncVisualizerProcessor::setStateInformation(const void* data, int sizeInBytes)
+{
+    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
+    if (xml != nullptr && xml->hasTagName(apvts.state.getType()))
+    {
+        auto tree = juce::ValueTree::fromXml(*xml);
+        const auto savedPath = tree.getProperty("uploadedImagePath").toString();
+        apvts.replaceState(tree);
+
+        if (savedPath.isNotEmpty())
+        {
+            juce::File f(savedPath);
+            if (f.existsAsFile())
+            {
+                auto loaded = juce::ImageFileFormat::loadFrom(f);
+                if (loaded.isValid())
+                    setUploadedImage(loaded, savedPath);
+            }
+        }
+    }
+}
+
+juce::AudioProcessorEditor* AudioSyncVisualizerProcessor::createEditor()
+{
+    return new AudioSyncVisualizerEditor(*this);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new AudioSyncVisualizerProcessor();
+}
