@@ -43,26 +43,29 @@ uniform vec2 u_imageRes;
 
 uniform vec3 u_laser;
 uniform vec3 u_bezier;
-uniform vec3 u_geometry;
 uniform vec3 u_clouds;
 uniform vec3 u_image;
 uniform vec3 u_wireframe;
 uniform vec3 u_thunder;
 uniform vec3 u_fire;
-uniform vec3 u_ripple;
+
+uniform vec4 u_warp;   // amount, scale, speed, hue
+uniform vec4 u_turb;   // amount, scale, octaves, speed
+uniform float u_turbHue;
+uniform vec4 u_lens;   // amount, strength, chromatic, hue
 
 uniform float u_laserContrast;
 uniform float u_laserColor;
 uniform float u_bezierContrast;
-uniform vec4  u_cloudsX; // sharpness, colorMix, layers, contrast
+uniform vec4  u_cloudsX;
 uniform float u_fireContrast;
 
-uniform vec4  u_imageX;  // contrast, saturation, blur, edgeGlow
-uniform vec2  u_imageX2; // invert, tint
+uniform vec4  u_imageX;
+uniform vec2  u_imageX2;
+uniform vec3  u_imageParallax;
 
 uniform float u_laserHue;
 uniform float u_bezierHue;
-uniform float u_geometryHue;
 uniform float u_cloudsHue;
 uniform float u_wireframeHue;
 uniform float u_thunderHue;
@@ -222,43 +225,6 @@ vec3 renderWireframe(vec2 p, out float wireDepth)
 )GLSL";
 
     const char* chunk3 = R"GLSL(
-// NEW Geometry: audio-reactive 3D wireframe sphere (lat/long lines on a rotating sphere)
-vec3 renderGeometry(vec2 p, out float geoDepth)
-{
-    geoDepth = 0.5;
-    if (u_geometry.x <= 0.001) return vec3(0.0);
-
-    // Sphere radius pulses with bass
-    float radius = 0.55 + u_bass * 0.12 * u_reactSens + u_beat * 0.08 * u_reactSens;
-
-    // Rotate the view
-    vec2 rp = rot2(u_time * u_geometry.z + u_sceneRot.z) * p;
-    vec3 dir = normalize(vec3(rp, 1.0));
-
-    // Latitude + longitude lines on a sphere
-    float detail = clamp(u_geometry.y, 4.0, 24.0);
-    float lat = asin(clamp(dir.y, -1.0, 1.0)) / 3.14159;
-    float lon = atan(dir.y, dir.x) / 6.28318;
-
-    // Audio displacement per vertex
-    float disp = (u_mid * 0.10 + u_bass * 0.08 + u_high * 0.05) * u_reactSens;
-
-    float latLines = abs(fract(lat * detail + 0.5) - 0.5) / max(fwidth(lat * detail), 0.01);
-    float lonLines = abs(fract(lon * detail + 0.5) - 0.5) / max(fwidth(lon * detail), 0.01);
-    float line = 1.0 - min(min(latLines, lonLines), 1.0);
-
-    // Rim glow based on view angle
-    float rim = pow(1.0 - abs(dir.z), 2.0);
-
-    vec3 baseCol = mix(vec3(0.15, 0.85, 1.0), vec3(1.0, 0.35, 0.85), clamp(u_mid + u_beat * 0.3, 0.0, 1.0));
-    vec3 col = baseCol * (line * 0.9 + rim * 0.6) * (0.7 + disp * 2.0);
-
-    // Depth for DOF: nearer (z high) is closer
-    geoDepth = clamp(0.5 - dir.z * 0.4, 0.0, 1.0);
-    col = hueRotate(col, u_geometryHue * 6.28318);
-    return col * u_geometry.x * 0.55 * smoothstep(radius + 0.4, radius, length(p));
-}
-
 vec3 renderLaser(vec2 p)
 {
     if (u_laser.x <= 0.001) return vec3(0.0);
@@ -366,22 +332,62 @@ void main()
     vec2 uv = v_uv;
     vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 2.0;
 
-    // 3D scene rotation: apply to p (x,y) — z-rot only for 2D
     vec2 rp = rot2(u_sceneRot.z * 6.28318) * p;
     rp.x += u_sceneRot.x * 0.4 * sin(u_time * 0.3);
     rp.y += u_sceneRot.y * 0.4 * cos(u_time * 0.25);
     p = mix(p, rp, 0.8);
 
-    if (u_ripple.x > 0.001)
+    // ---- WARP ----
+    if (u_warp.x > 0.001)
     {
-        float rDist = length(p);
-        float freq = 10.0 + u_ripple.y * 36.0;
-        float spd = u_time * (3.5 * u_ripple.z + 1.0);
-        float wave = sin(rDist * freq - spd);
-        float amp = u_ripple.x * 0.025 * (0.25 + (u_beat * 1.15 + u_bass * 0.65) * u_reactSens) * exp(-rDist * 0.65);
-        vec2 dir = (rDist > 1e-4) ? (p / rDist) : vec2(0.0);
-        uv += dir * wave * amp;
-        p  += dir * wave * amp * 2.0;
+        float sc = max(u_warp.y, 0.1);
+        float t  = u_time * (0.35 * u_warp.z + 0.05);
+        vec2 q = p * sc;
+        float n1 = fbm(q + vec2(t, 0.0));
+        float n2 = fbm(q + vec2(0.0, t) + vec2(13.1, 7.7));
+        vec2 disp = vec2(n1, n2) - 0.5;
+        float amp = 0.06 * u_warp.x * (0.4 + (u_rms + u_bass) * 0.8 * u_reactSens);
+        uv += disp * amp;
+        p  += disp * amp * 2.0;
+    }
+
+    // ---- TURBULENT DISPLACE ----
+    if (u_turb.x > 0.001)
+    {
+        float sc = max(u_turb.y, 0.5);
+        float oct = clamp(u_turb.z, 1.0, 5.0);
+        float t  = u_time * (0.6 * u_turb.w + 0.1);
+
+        float acc1 = 0.0, acc2 = 0.0;
+        float weight = 1.0, norm = 0.0;
+        vec2 q = p * sc;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 5; ++i)
+        {
+            if (float(i) >= oct) break;
+            acc1 += fbm(q + vec2(t * (1.0 + float(i) * 0.3), 0.0)) * weight;
+            acc2 += fbm(q + vec2(0.0, t * (1.0 + float(i) * 0.3)) + vec2(7.3, 11.1)) * weight;
+            norm += weight;
+            weight *= 0.55;
+            q = rot * q * 1.9;
+        }
+        acc1 /= max(norm, 1e-4);
+        acc2 /= max(norm, 1e-4);
+
+        vec2 disp = vec2(acc1, acc2) - 0.5;
+        float amp = 0.05 * u_turb.x * (0.3 + (u_high + u_beat) * 0.9 * u_reactSens);
+        uv += disp * amp;
+        p  += disp * amp * 2.0;
+    }
+
+    // ---- LENS DISTORTION ----
+    if (u_lens.x > 0.001)
+    {
+        vec2 c = uv - 0.5;
+        float r2 = dot(c, c);
+        float k = u_lens.y;
+        p *= (1.0 + k * r2 * u_lens.x * 0.9);
+        uv = 0.5 + c * (1.0 + k * r2 * u_lens.x * 0.9);
     }
 
     vec3 col = vec3(0.015, 0.02, 0.04);
@@ -395,6 +401,11 @@ void main()
             imgUV.y *= imgAspect / aspect;
         else
             imgUV.x *= aspect / imgAspect;
+
+        float pd = u_imageParallax.z;
+        float parallaxMul = (0.02 + pd * 0.10) * (1.0 + u_bass * 0.6 * u_reactSens);
+        imgUV.x += u_imageParallax.x * parallaxMul * sin(u_time * 0.7 + pd * 3.0);
+        imgUV.y += u_imageParallax.y * parallaxMul * cos(u_time * 0.5 + pd * 2.0);
 
         float zoom = u_image.y * (1.0 + (u_bass * 0.14 + u_beat * 0.08) * u_reactSens);
         imgUV /= max(zoom, 0.1);
@@ -412,7 +423,6 @@ void main()
             vec4 tex = texture(u_userImageTex, imgUV);
             vec3 c = tex.rgb;
 
-            // Photo adjustments
             float contrast = u_imageX.x;
             float saturation = u_imageX.y;
             float blur = u_imageX.z;
@@ -420,7 +430,6 @@ void main()
             float invert = u_imageX2.x;
             float tint = u_imageX2.y;
 
-            // Simple blur via 4-tap
             if (blur > 0.001)
             {
                 vec2 t = 1.0 / max(u_imageRes, vec2(1.0)) * blur * 6.0;
@@ -432,20 +441,15 @@ void main()
                 c = b / 5.0;
             }
 
-            // Contrast
             c = adjustContrast(c, contrast);
 
-            // Saturation
             float lum = dot(c, vec3(0.299, 0.587, 0.114));
             c = mix(vec3(lum), c, saturation);
 
-            // Invert
             c = mix(c, 1.0 - c, invert);
 
-            // Tint
             c = mix(c, c * vec3(1.2, 0.8, 0.6) + vec3(0.1, 0.0, 0.1), tint);
 
-            // Edge glow: luminance gradient magnitude
             if (edgeGlow > 0.001)
             {
                 vec2 e = 1.0 / max(u_imageRes, vec2(1.0));
@@ -471,14 +475,6 @@ void main()
     {
         col += wireCol;
         depth = min(depth, wireDepth);
-    }
-
-    float geoDepth = 0.5;
-    vec3 geoCol = renderGeometry(p, geoDepth);
-    if (length(geoCol) > 0.04)
-    {
-        col += geoCol;
-        depth = min(depth, geoDepth);
     }
 
     col += renderLaser(p);
@@ -521,11 +517,20 @@ uniform vec3 u_dof;
 uniform vec3 u_lightLeaks;
 uniform vec3 u_solarize;
 uniform vec3 u_heatMap;
-uniform vec3 u_grains;
 uniform vec2 u_trails;
 
+uniform vec3  u_glitch;
+uniform float u_glitchSpeed;
+uniform float u_glitchHue;
+uniform vec3  u_smear;
+uniform float u_smearHue;
+
+uniform vec4  u_warp;
+uniform vec4  u_turb;
+uniform float u_turbHue;
+uniform vec4  u_lens;
+
 uniform float u_lightLeaksHue;
-uniform float u_grainsHue;
 uniform float u_heatMapHue;
 
 float hash21(vec2 p)
@@ -632,25 +637,67 @@ void main()
         col = mix(col, thermal, clamp(u_heatMap.x, 0.0, 1.0));
     }
 
-    if (u_grains.x > 0.001)
-    {
-        float gScale = 1.0 + u_grains.y * 2.5;
-        float gTime = floor(u_time * (18.0 + u_grains.z * 28.0));
-        vec2 gCoord = floor(v_uv * u_resolution / gScale);
-        float n = hash21(gCoord + gTime * 0.137);
-        float film = (n - 0.5) * (0.14 + u_rms * 0.22 * u_reactSens);
-        float sparkle = step(0.992 - u_beat * 0.015 * u_reactSens, n) * (0.6 + (u_high * 1.2 + u_beat * 0.9) * u_reactSens);
-        vec3 grainCol = vec3(film + sparkle);
-        grainCol = hueRotate(grainCol, u_grainsHue * 6.28318);
-        col += grainCol * u_grains.x;
-    }
-
     if (u_trails.x > 0.001)
     {
         vec3 prev = texture(u_prevFrameTex, v_uv).rgb;
         float decay = clamp(u_trails.y, 0.0, 0.99);
         vec3 trail = max(col, prev * decay);
         col = mix(col, trail, clamp(u_trails.x, 0.0, 1.0));
+    }
+
+    // GLITCH
+    if (u_glitch.x > 0.001)
+    {
+        float tick = floor(u_time * (10.0 + u_glitchSpeed * 20.0));
+        float blockSize = mix(0.02, 0.6, u_glitch.y);
+        vec2 blockId = floor(v_uv / blockSize);
+        float n = hash21(blockId + tick * 0.37);
+        float gate = step(1.0 - u_glitch.x * 0.6, n);
+
+        vec2 uvG = v_uv;
+        uvG.x += (n - 0.5) * 0.12 * gate * (0.5 + u_beat * 1.5 * u_reactSens);
+
+        vec3 gcol = texture(u_sceneTex, uvG).rgb;
+
+        float rgbSplit = u_glitch.z * (0.4 + u_beat * 0.8 * u_reactSens) * gate;
+        vec2 off = vec2(rgbSplit * 0.02, 0.0);
+        gcol.r = texture(u_sceneTex, uvG + off).r;
+        gcol.b = texture(u_sceneTex, uvG - off).b;
+
+        gcol = hueRotate(gcol, u_glitchHue * 6.28318);
+        col = mix(col, gcol, clamp(u_glitch.x, 0.0, 1.0));
+    }
+
+    // SMEAR
+    if (u_smear.x > 0.001)
+    {
+        float ang = u_smear.y * 6.28318 + u_time * 0.2 * u_smear.y;
+        vec2 dir = vec2(cos(ang), sin(ang));
+        float len = u_smear.z * 0.08 * (1.0 + u_beat * 0.5 * u_reactSens);
+
+        vec3 acc = vec3(0.0);
+        const int N = 8;
+        for (int i = 0; i < N; ++i)
+        {
+            float t = (float(i) / float(N - 1)) - 0.5;
+            acc += texture(u_sceneTex, clamp(v_uv + dir * len * t, 0.001, 0.999)).rgb;
+        }
+        acc /= float(N);
+        acc = hueRotate(acc, u_smearHue * 6.28318);
+        col = mix(col, acc, clamp(u_smear.x, 0.0, 1.0));
+    }
+
+    // LENS chromatic aberration
+    if (u_lens.x > 0.001 && u_lens.z > 0.001)
+    {
+        vec2 c = v_uv - 0.5;
+        float r2 = dot(c, c);
+        float split = u_lens.z * u_lens.x * (0.004 + r2 * 0.03) * (1.0 + u_beat * 0.6 * u_reactSens);
+        vec2 dir = (length(c) > 1e-4) ? normalize(c) : vec2(0.0);
+        vec3 pr = texture(u_sceneTex, clamp(v_uv + dir * split, 0.001, 0.999)).rgb;
+        vec3 pb = texture(u_sceneTex, clamp(v_uv - dir * split, 0.001, 0.999)).rgb;
+        col.r = pr.r;
+        col.b = pb.b;
     }
 
     if (u_hueShift > 0.001)
@@ -663,6 +710,10 @@ void main()
     col = mix(vec3(lum), col, u_saturation);
 
     col = col / (1.0 + col * 0.35);
+
+    if (u_warp.w > 0.001)   col = hueRotate(col, u_warp.w * 6.28318);
+    if (u_turbHue > 0.001)  col = hueRotate(col, u_turbHue * 6.28318);
+    if (u_lens.w > 0.001)   col = hueRotate(col, u_lens.w * 6.28318);
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
