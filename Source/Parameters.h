@@ -111,6 +111,12 @@ namespace ParamIDs
     inline constexpr const char* lensChromatic    = "lensChromatic";
     inline constexpr const char* lensHue          = "lensHue";
 
+    inline constexpr const char* kaleidoAmount    = "kaleidoAmount";
+    inline constexpr const char* kaleidoSegments  = "kaleidoSegments";
+    inline constexpr const char* kaleidoRotation  = "kaleidoRotation";
+    inline constexpr const char* kaleidoZoom      = "kaleidoZoom";
+    inline constexpr const char* kaleidoHue       = "kaleidoHue";
+
     inline constexpr const char* laserHue         = "laserHue";
     inline constexpr const char* bezierHue        = "bezierHue";
     inline constexpr const char* lightLeaksHue    = "lightLeaksHue";
@@ -229,6 +235,12 @@ inline const std::vector<SyncableParamDesc>& getSyncableParams()
         { ParamIDs::lensStrength,     "Lens Strength",   -1.0f, 1.0f, 0.4f,  0.001f },
         { ParamIDs::lensChromatic,    "Lens Chromatic",   0.0f, 1.0f, 0.0f,  0.001f },
         { ParamIDs::lensHue,          "Lens Hue",         0.0f, 1.0f, 0.0f,  0.001f },
+
+        { ParamIDs::kaleidoAmount,    "Kaleido Mix",      0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::kaleidoSegments,  "Kaleido Segments", 3.0f, 24.0f, 6.0f, 1.0f },
+        { ParamIDs::kaleidoRotation,  "Kaleido Rotation", 0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::kaleidoZoom,      "Kaleido Zoom",     0.5f, 3.0f, 1.0f,  0.001f },
+        { ParamIDs::kaleidoHue,       "Kaleido Hue",      0.0f, 1.0f, 0.0f,  0.001f },
     };
     return list;
 }
@@ -287,6 +299,7 @@ struct VisualParamsSnapshot
     float warpAmount = 0.0f, warpScale = 2.5f, warpSpeed = 0.6f, warpHue = 0.0f;
     float turbAmount = 0.0f, turbScale = 5.0f, turbOctaves = 3.0f, turbSpeed = 1.0f, turbHue = 0.0f;
     float lensAmount = 0.0f, lensStrength = 0.4f, lensChromatic = 0.0f, lensHue = 0.0f;
+    float kaleidoAmount = 0.0f, kaleidoSegments = 6.0f, kaleidoRotation = 0.0f, kaleidoZoom = 1.0f, kaleidoHue = 0.0f;
 
     float laserHue = 0.0f, bezierHue = 0.0f;
     float lightLeaksHue = 0.0f;
