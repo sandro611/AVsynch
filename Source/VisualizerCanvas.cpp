@@ -42,12 +42,9 @@ void VisualizerCanvas::newOpenGLContextCreated()
     startTimeSec = juce::Time::getMillisecondCounterHiRes() * 0.001;
 
     static constexpr float quadVerts[] = {
-        -1.0f, -1.0f,
-         1.0f, -1.0f,
-        -1.0f,  1.0f,
-        -1.0f,  1.0f,
-         1.0f, -1.0f,
-         1.0f,  1.0f
+        -1.0f, -1.0f,  1.0f, -1.0f,
+        -1.0f,  1.0f, -1.0f,  1.0f,
+         1.0f, -1.0f,  1.0f,  1.0f
     };
 
     glGenVertexArrays(1, &vaoId);
@@ -282,13 +279,16 @@ void VisualizerCanvas::renderOpenGL()
 
         sceneShader->setUniform("u_laser",     params.laserAmount, params.laserSpeed, params.laserSpread);
         sceneShader->setUniform("u_bezier",    params.bezierAmount, params.bezierThickness, params.bezierHarmonics);
-        sceneShader->setUniform("u_geometry",  params.geometryAmount, params.geometrySides, params.geometrySpin);
         sceneShader->setUniform("u_clouds",    params.cloudsAmount, params.cloudsDensity, params.cloudsSpeed);
         sceneShader->setUniform("u_image",     params.imageAmount, params.imageScale, params.imageWarp);
         sceneShader->setUniform("u_wireframe", params.wireframeAmount, params.wireframeDensity, params.wireframeTilt);
         sceneShader->setUniform("u_thunder",   params.thunderAmount, params.thunderBolts, params.thunderThresh);
         sceneShader->setUniform("u_fire",      params.fireAmount, params.fireHeight, params.fireTurbulence);
-        sceneShader->setUniform("u_ripple",    params.rippleAmount, params.rippleFreq, params.rippleSpeed);
+
+        sceneShader->setUniform("u_warp", params.warpAmount, params.warpScale, params.warpSpeed, params.warpHue);
+        sceneShader->setUniform("u_turb", params.turbAmount, params.turbScale, params.turbOctaves, params.turbSpeed);
+        sceneShader->setUniform("u_turbHue", params.turbHue);
+        sceneShader->setUniform("u_lens", params.lensAmount, params.lensStrength, params.lensChromatic, params.lensHue);
 
         sceneShader->setUniform("u_laserContrast", params.laserContrast);
         sceneShader->setUniform("u_laserColor",    params.laserColorPick);
@@ -298,10 +298,10 @@ void VisualizerCanvas::renderOpenGL()
 
         sceneShader->setUniform("u_imageX",  params.imageContrast, params.imageSaturation, params.imageBlur, params.imageEdgeGlow);
         sceneShader->setUniform("u_imageX2", params.imageInvert, params.imageTint);
+        sceneShader->setUniform("u_imageParallax", params.imageParallaxX, params.imageParallaxY, params.imageParallaxDepth);
 
         sceneShader->setUniform("u_laserHue",     params.laserHue);
         sceneShader->setUniform("u_bezierHue",    params.bezierHue);
-        sceneShader->setUniform("u_geometryHue",  params.geometryHue);
         sceneShader->setUniform("u_cloudsHue",    params.cloudsHue);
         sceneShader->setUniform("u_wireframeHue", params.wireframeHue);
         sceneShader->setUniform("u_thunderHue",   params.thunderHue);
@@ -335,11 +335,21 @@ void VisualizerCanvas::renderOpenGL()
         postShader->setUniform("u_lightLeaks", params.lightLeaksAmount, params.lightLeaksWarmth, params.lightLeaksSpeed);
         postShader->setUniform("u_solarize",   params.solarizeAmount, params.solarizeThresh, params.solarizeHue);
         postShader->setUniform("u_heatMap",    params.heatMapAmount, params.heatMapSens, params.heatMapPalette);
-        postShader->setUniform("u_grains",     params.grainsAmount, params.grainsSize, params.grainsSpeed);
         postShader->setUniform("u_trails",     params.trailsAmount, params.trailsDecay);
 
+        postShader->setUniform("u_glitch", params.glitchAmount, params.glitchBlock, params.glitchRGB);
+        postShader->setUniform("u_glitchSpeed", params.glitchSpeed);
+        postShader->setUniform("u_glitchHue",   params.glitchHue);
+
+        postShader->setUniform("u_smear", params.smearAmount, params.smearDirection, params.smearLength);
+        postShader->setUniform("u_smearHue", params.smearHue);
+
+        postShader->setUniform("u_warp", params.warpAmount, params.warpScale, params.warpSpeed, params.warpHue);
+        postShader->setUniform("u_turb", params.turbAmount, params.turbScale, params.turbOctaves, params.turbSpeed);
+        postShader->setUniform("u_turbHue", params.turbHue);
+        postShader->setUniform("u_lens", params.lensAmount, params.lensStrength, params.lensChromatic, params.lensHue);
+
         postShader->setUniform("u_lightLeaksHue", params.lightLeaksHue);
-        postShader->setUniform("u_grainsHue",     params.grainsHue);
         postShader->setUniform("u_heatMapHue",    params.heatMapHue);
 
         drawQuad(*postShader);
@@ -405,10 +415,21 @@ void VisualizerCanvas::renderOpenGL()
         postShader->setUniform("u_lightLeaks", params.lightLeaksAmount, params.lightLeaksWarmth, params.lightLeaksSpeed);
         postShader->setUniform("u_solarize",   params.solarizeAmount, params.solarizeThresh, params.solarizeHue);
         postShader->setUniform("u_heatMap",    params.heatMapAmount, params.heatMapSens, params.heatMapPalette);
-        postShader->setUniform("u_grains",     params.grainsAmount, params.grainsSize, params.grainsSpeed);
         postShader->setUniform("u_trails",     params.trailsAmount, params.trailsDecay);
+
+        postShader->setUniform("u_glitch", params.glitchAmount, params.glitchBlock, params.glitchRGB);
+        postShader->setUniform("u_glitchSpeed", params.glitchSpeed);
+        postShader->setUniform("u_glitchHue",   params.glitchHue);
+
+        postShader->setUniform("u_smear", params.smearAmount, params.smearDirection, params.smearLength);
+        postShader->setUniform("u_smearHue", params.smearHue);
+
+        postShader->setUniform("u_warp", params.warpAmount, params.warpScale, params.warpSpeed, params.warpHue);
+        postShader->setUniform("u_turb", params.turbAmount, params.turbScale, params.turbOctaves, params.turbSpeed);
+        postShader->setUniform("u_turbHue", params.turbHue);
+        postShader->setUniform("u_lens", params.lensAmount, params.lensStrength, params.lensChromatic, params.lensHue);
+
         postShader->setUniform("u_lightLeaksHue", params.lightLeaksHue);
-        postShader->setUniform("u_grainsHue",     params.grainsHue);
         postShader->setUniform("u_heatMapHue",    params.heatMapHue);
 
         drawQuad(*postShader);
