@@ -168,6 +168,12 @@ EffectControlsPanel::EffectControlsPanel(juce::AudioProcessorValueTreeState& apv
     addCard(3, "34. Image Parallax", cAmber, imageParallaxX,   "Parallax X", imageParallaxY,   "Parallax Y",imageParallaxDepth,"Depth");
     addCard(3, "35. Fire Contrast",  cAmber, fireContrast,     "Contrast",   fireAmount,       "Mix",       fireHeight,       "Height");
 
+    addCard(3, "36. Deconstruct",    cPink,   deconAmount,   "Mix",      deconBlock,      "Block",    deconJitter,   "Jitter");
+    addCard(3, "37. Decon Colour",   cPink,   deconColor,    "Colour",   deconHue,        "Hue",      deconAmount,   "Mix");
+    addCard(3, "38. Mask",           cCyan,   maskAmount,    "Mix",      maskShape,       "Shape",    maskSize,      "Size");
+    addCard(3, "39. Mask Extra",     cCyan,   maskFeather,   "Feather",  maskInvert,      "Invert",   maskHue,       "Hue");
+    addCard(3, "40. Wire Wave",      cCyan,   wireWaveAmount,"Mix",      wireWaveFreq,    "Freq",     wireWaveSpeed, "Speed");
+
     viewport.setViewedComponent(&cardsContainer, false);
     viewport.setScrollBarsShown(true, false);
     addAndMakeVisible(viewport);
