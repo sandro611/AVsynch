@@ -212,6 +212,18 @@ void VisualizerCanvas::renderOpenGL()
         }
     };
 
+    auto setCommon = [&](juce::OpenGLShaderProgram& p, int tw, int th, float elapsed, const AudioAnalyzer::Metrics& m, const VisualParamsSnapshot& pr)
+    {
+        p.setUniform("u_resolution", static_cast<float>(tw), static_cast<float>(th));
+        p.setUniform("u_time", elapsed);
+        p.setUniform("u_rms",  m.rms);
+        p.setUniform("u_bass", m.bass);
+        p.setUniform("u_mid",  m.mid);
+        p.setUniform("u_high", m.high);
+        p.setUniform("u_beat", m.beat);
+        p.setUniform("u_reactSens", pr.reactSensitivity);
+    };
+
     auto runPasses = [&](int targetW, int targetH, GLuint finalFbo, GLuint prevTex)
     {
         const auto params = proc.getVisualParamsSnapshot();
@@ -251,14 +263,9 @@ void VisualizerCanvas::renderOpenGL()
         glDisable(GL_BLEND);
 
         sceneShader->use();
-        sceneShader->setUniform("u_resolution", static_cast<float>(targetW), static_cast<float>(targetH));
-        sceneShader->setUniform("u_time", elapsed);
-        sceneShader->setUniform("u_rms",  metrics.rms);
+        setCommon(*sceneShader, targetW, targetH, elapsed, metrics, params);
         sceneShader->setUniform("u_peak", metrics.peak);
-        sceneShader->setUniform("u_bass", metrics.bass);
-        sceneShader->setUniform("u_mid",  metrics.mid);
-        sceneShader->setUniform("u_high", metrics.high);
-        sceneShader->setUniform("u_beat", metrics.beat);
+        sceneShader->setUniform("u_sceneRot", params.sceneRotateX, params.sceneRotateY, params.sceneRotateZ);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, audioTexId);
@@ -283,6 +290,15 @@ void VisualizerCanvas::renderOpenGL()
         sceneShader->setUniform("u_fire",      params.fireAmount, params.fireHeight, params.fireTurbulence);
         sceneShader->setUniform("u_ripple",    params.rippleAmount, params.rippleFreq, params.rippleSpeed);
 
+        sceneShader->setUniform("u_laserContrast", params.laserContrast);
+        sceneShader->setUniform("u_laserColor",    params.laserColorPick);
+        sceneShader->setUniform("u_bezierContrast",params.bezierContrast);
+        sceneShader->setUniform("u_cloudsX", params.cloudsSharpness, params.cloudsColorMix, params.cloudsLayers, params.cloudsContrast);
+        sceneShader->setUniform("u_fireContrast",  params.fireContrast);
+
+        sceneShader->setUniform("u_imageX",  params.imageContrast, params.imageSaturation, params.imageBlur, params.imageEdgeGlow);
+        sceneShader->setUniform("u_imageX2", params.imageInvert, params.imageTint);
+
         sceneShader->setUniform("u_laserHue",     params.laserHue);
         sceneShader->setUniform("u_bezierHue",    params.bezierHue);
         sceneShader->setUniform("u_geometryHue",  params.geometryHue);
@@ -297,6 +313,12 @@ void VisualizerCanvas::renderOpenGL()
         glViewport(0, 0, targetW, targetH);
 
         postShader->use();
+        setCommon(*postShader, targetW, targetH, elapsed, metrics, params);
+        postShader->setUniform("u_brightness", params.masterBrightness);
+        postShader->setUniform("u_hueShift",   params.masterHue);
+        postShader->setUniform("u_contrast",   params.masterContrast);
+        postShader->setUniform("u_saturation", params.masterSaturation);
+
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fboTexId);
         postShader->setUniform("u_sceneTex", 0);
@@ -308,17 +330,6 @@ void VisualizerCanvas::renderOpenGL()
         glActiveTexture(GL_TEXTURE2);
         glBindTexture(GL_TEXTURE_2D, prevTex);
         postShader->setUniform("u_prevFrameTex", 2);
-
-        postShader->setUniform("u_resolution", static_cast<float>(targetW), static_cast<float>(targetH));
-        postShader->setUniform("u_time", elapsed);
-        postShader->setUniform("u_rms",  metrics.rms);
-        postShader->setUniform("u_bass", metrics.bass);
-        postShader->setUniform("u_mid",  metrics.mid);
-        postShader->setUniform("u_high", metrics.high);
-        postShader->setUniform("u_beat", metrics.beat);
-
-        postShader->setUniform("u_brightness", params.masterBrightness);
-        postShader->setUniform("u_hueShift",   params.masterHue);
 
         postShader->setUniform("u_dof",        params.dofAmount, params.dofFocalDepth, params.dofAperture);
         postShader->setUniform("u_lightLeaks", params.lightLeaksAmount, params.lightLeaksWarmth, params.lightLeaksSpeed);
@@ -372,6 +383,12 @@ void VisualizerCanvas::renderOpenGL()
         const float elapsed = static_cast<float>(juce::Time::getMillisecondCounterHiRes() * 0.001 - startTimeSec);
 
         postShader->use();
+        setCommon(*postShader, w, h, elapsed, metrics, params);
+        postShader->setUniform("u_brightness", params.masterBrightness);
+        postShader->setUniform("u_hueShift",   params.masterHue);
+        postShader->setUniform("u_contrast",   params.masterContrast);
+        postShader->setUniform("u_saturation", params.masterSaturation);
+
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fboTexId);
         postShader->setUniform("u_sceneTex", 0);
@@ -384,15 +401,6 @@ void VisualizerCanvas::renderOpenGL()
         glBindTexture(GL_TEXTURE_2D, prevFrameTexId);
         postShader->setUniform("u_prevFrameTex", 2);
 
-        postShader->setUniform("u_resolution", static_cast<float>(w), static_cast<float>(h));
-        postShader->setUniform("u_time", elapsed);
-        postShader->setUniform("u_rms",  metrics.rms);
-        postShader->setUniform("u_bass", metrics.bass);
-        postShader->setUniform("u_mid",  metrics.mid);
-        postShader->setUniform("u_high", metrics.high);
-        postShader->setUniform("u_beat", metrics.beat);
-        postShader->setUniform("u_brightness", params.masterBrightness);
-        postShader->setUniform("u_hueShift",   params.masterHue);
         postShader->setUniform("u_dof",        params.dofAmount, params.dofFocalDepth, params.dofAperture);
         postShader->setUniform("u_lightLeaks", params.lightLeaksAmount, params.lightLeaksWarmth, params.lightLeaksSpeed);
         postShader->setUniform("u_solarize",   params.solarizeAmount, params.solarizeThresh, params.solarizeHue);
