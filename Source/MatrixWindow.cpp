@@ -12,7 +12,6 @@ MatrixWindow::MatrixWindow(AudioSyncVisualizerProcessor& processor)
     addPatchBtn.onClick = [this]
     {
         if (pendingSrc < 0) return;
-        // Start a cable from the pending source; next click on a node completes it
     };
     addAndMakeVisible(addPatchBtn);
 
@@ -70,14 +69,12 @@ void MatrixWindow::buildNodes()
 
 void MatrixWindow::timerCallback()
 {
-    // Update node values from current parameter values
     for (size_t i = 0; i < nodes.size(); ++i)
     {
         if (auto* p = apvts.getRawParameterValue(nodes[i].paramId))
             nodeValues[i] = p->load(std::memory_order_relaxed);
     }
 
-    // Recompute modulated values from patches
     nodeModulated = nodeValues;
 
     for (const auto& patch : patches)
@@ -92,24 +89,12 @@ void MatrixWindow::timerCallback()
 
         switch (patch.mode)
         {
-            case 0: // AM
-                mod = dst * (1.0f + src * patch.depth);
-                break;
-            case 1: // FM
-                mod = dst + std::sin(src * 6.28318f) * patch.depth * 0.5f;
-                break;
-            case 2: // Ring
-                mod = dst * src * 2.0f;
-                break;
-            case 3: // Invert
-                mod = dst * (1.0f - src * patch.depth);
-                break;
-            case 4: // Warp
-                mod = dst + (src - 0.5f) * patch.depth;
-                break;
-            case 5: // Colourize
-                mod = dst + src * patch.depth * 0.3f;
-                break;
+            case 0: mod = dst * (1.0f + src * patch.depth); break;
+            case 1: mod = dst + std::sin(src * 6.28318f) * patch.depth * 0.5f; break;
+            case 2: mod = dst * src * 2.0f; break;
+            case 3: mod = dst * (1.0f - src * patch.depth); break;
+            case 4: mod = dst + (src - 0.5f) * patch.depth; break;
+            case 5: mod = dst + src * patch.depth * 0.3f; break;
         }
 
         nodeModulated[static_cast<size_t>(patch.dstIndex)] = juce::jlimit(0.0f, 1.5f, mod);
@@ -120,7 +105,6 @@ void MatrixWindow::timerCallback()
 
 void MatrixWindow::applyMatrixModulation()
 {
-    // Write modulated values back to the parameters. Only do this for nodes that have at least one incoming patch.
     for (size_t i = 0; i < nodes.size(); ++i)
     {
         bool hasIncoming = false;
@@ -161,7 +145,7 @@ void MatrixWindow::paintGrid(juce::Graphics& g)
                    static_cast<float>(ox + w), static_cast<float>(oy + y * cellSize), 1.0f);
 
     g.setColour(juce::Colour(0xff334155));
-    g.drawRect(ox, oy, w, h, 2.0f);
+    g.drawRect(ox, oy, w, h, 2);
 }
 
 void MatrixWindow::paintNodes(juce::Graphics& g)
@@ -185,7 +169,6 @@ void MatrixWindow::paintNodes(juce::Graphics& g)
         g.setColour(n.colour.withAlpha(0.8f));
         g.drawRoundedRectangle(r, 6.0f, 1.5f);
 
-        // Output value bar
         const float v = nodeValues[i];
         const float barH = r.getHeight() * 0.35f;
         g.setColour(n.colour.withAlpha(0.6f));
@@ -228,18 +211,15 @@ void MatrixWindow::paintCables(juce::Graphics& g)
 
         g.setColour(col.withAlpha(0.7f));
 
-        // Bezier control points
         juce::Path path;
         path.startNewSubPath(a);
         const float dx = (b.x - a.x) * 0.5f;
         path.cubicTo(a.x + dx, a.y, b.x - dx, b.y, b.x, b.y);
         g.strokePath(path, juce::PathStrokeType(2.0f));
 
-        // Arrowhead
         g.setColour(col);
         g.fillEllipse(b.x - 5.0f, b.y - 5.0f, 10.0f, 10.0f);
 
-        // Mode label at midpoint
         const juce::Point<float> mid((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
         static const char* modeNames[] = { "AM", "FM", "Ring", "Invert", "Warp", "Colourize" };
         g.setFont(juce::FontOptions(9.0f));
@@ -267,7 +247,6 @@ void MatrixWindow::mouseDown(const juce::MouseEvent& e)
     const int gx = static_cast<int>(std::floor((e.x - ox) / static_cast<float>(cellSize)));
     const int gy = static_cast<int>(std::floor((e.y - oy) / static_cast<float>(cellSize)));
 
-    // Hit-test nodes
     for (size_t i = 0; i < nodes.size(); ++i)
     {
         const auto& n = nodes[i];
@@ -276,14 +255,12 @@ void MatrixWindow::mouseDown(const juce::MouseEvent& e)
         {
             if (e.mods.isRightButtonDown())
             {
-                // Right-click: start a cable from this node
                 pendingSrc = static_cast<int>(i);
                 pendingEnd = e.position;
                 return;
             }
             else if (e.mods.isCommandDown())
             {
-                // Cmd-click: finish a cable to this node
                 if (pendingSrc >= 0 && pendingSrc != static_cast<int>(i))
                 {
                     MatrixPatch p;
@@ -298,7 +275,6 @@ void MatrixWindow::mouseDown(const juce::MouseEvent& e)
             }
             else
             {
-                // Drag node
                 dragNode = static_cast<int>(i);
                 dragStartX = e.x;
                 dragStartY = e.y;
