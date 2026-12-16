@@ -166,6 +166,12 @@ private:
     std::atomic<float>* pLensChromatic = nullptr;
     std::atomic<float>* pLensHue = nullptr;
 
+    std::atomic<float>* pKaleidoAmount = nullptr;
+    std::atomic<float>* pKaleidoSegments = nullptr;
+    std::atomic<float>* pKaleidoRotation = nullptr;
+    std::atomic<float>* pKaleidoZoom = nullptr;
+    std::atomic<float>* pKaleidoHue = nullptr;
+
     std::atomic<float>* pLaserHue = nullptr;
     std::atomic<float>* pBezierHue = nullptr;
     std::atomic<float>* pLightLeaksHue = nullptr;
