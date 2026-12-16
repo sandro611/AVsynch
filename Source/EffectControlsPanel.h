@@ -47,7 +47,7 @@ public:
 private:
     void setCategoryFilter(int categoryIndex);
 
-    juce::TextButton tabAll { "All (16)" };
+    juce::TextButton tabAll { "All (35)" };
     juce::TextButton tabGen { "Beams & Geo" };
     juce::TextButton tabAtm { "Atmosphere & 3D" };
     juce::TextButton tabImg { "Image & Post-FX" };
