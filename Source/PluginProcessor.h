@@ -41,14 +41,12 @@ public:
 
     VisualParamsSnapshot getVisualParamsSnapshot() const noexcept;
 
-    // Uploaded image thread-safe access
     void setUploadedImage(const juce::Image& img, const juce::String& filePath);
     void clearUploadedImage();
     uint64_t getImageVersion() const noexcept { return imageVersion.load(std::memory_order_acquire); }
     juce::Image getUploadedImageCopy() const;
     juce::String getUploadedImagePath() const;
 
-    // Uploaded video thread-safe access
     void setUploadedVideo(const juce::File& videoFile);
     void clearUploadedVideo();
     juce::File getUploadedVideoFile() const;
@@ -68,7 +66,6 @@ private:
     AudioAnalyzer analyzer;
     std::vector<float> monoScratch;
 
-    // Cached atomic parameter pointers
     std::atomic<float>* pChannelSelect = nullptr;
     std::atomic<float>* pInputGain = nullptr;
     std::atomic<float>* pSmoothing = nullptr;
@@ -76,6 +73,9 @@ private:
     std::atomic<float>* pMasterBrightness = nullptr;
     std::atomic<float>* pMasterHue = nullptr;
     std::atomic<float>* pSyncDepth = nullptr;
+
+    std::atomic<float>* pTrailsAmount = nullptr;
+    std::atomic<float>* pTrailsDecay = nullptr;
 
     std::atomic<float>* pLaserAmount = nullptr;
     std::atomic<float>* pLaserSpeed = nullptr;
