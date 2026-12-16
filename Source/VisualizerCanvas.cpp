@@ -349,6 +349,9 @@ void VisualizerCanvas::renderOpenGL()
         postShader->setUniform("u_turbHue", params.turbHue);
         postShader->setUniform("u_lens", params.lensAmount, params.lensStrength, params.lensChromatic, params.lensHue);
 
+        postShader->setUniform("u_kaleido", params.kaleidoAmount, params.kaleidoSegments, params.kaleidoRotation, params.kaleidoZoom);
+        postShader->setUniform("u_kaleidoHue", params.kaleidoHue);
+
         postShader->setUniform("u_lightLeaksHue", params.lightLeaksHue);
         postShader->setUniform("u_heatMapHue",    params.heatMapHue);
 
@@ -428,6 +431,9 @@ void VisualizerCanvas::renderOpenGL()
         postShader->setUniform("u_turb", params.turbAmount, params.turbScale, params.turbOctaves, params.turbSpeed);
         postShader->setUniform("u_turbHue", params.turbHue);
         postShader->setUniform("u_lens", params.lensAmount, params.lensStrength, params.lensChromatic, params.lensHue);
+
+        postShader->setUniform("u_kaleido", params.kaleidoAmount, params.kaleidoSegments, params.kaleidoRotation, params.kaleidoZoom);
+        postShader->setUniform("u_kaleidoHue", params.kaleidoHue);
 
         postShader->setUniform("u_lightLeaksHue", params.lightLeaksHue);
         postShader->setUniform("u_heatMapHue",    params.heatMapHue);
