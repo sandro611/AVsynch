@@ -5,6 +5,7 @@
 #include "VisualizerCanvas.h"
 #include "EffectControlsPanel.h"
 #include "MixerPanel.h"
+#include "MatrixWindow.h"
 #include <memory>
 #include <vector>
 
@@ -28,6 +29,7 @@ private:
     void savePresetToFile();
     void loadPresetFromFile();
     void initializeAll();
+    void openMatrixWindow();
 
     AudioSyncVisualizerProcessor& proc;
 
@@ -48,6 +50,7 @@ private:
     juce::TextButton clearGifBtn   { "Clear GIF" };
     juce::TextButton randomizeBtn  { "Randomize" };
     juce::TextButton mixerTabBtn   { "Mixer" };
+    juce::TextButton matrixBtn     { "Matrix" };
     juce::TextButton exportBtn     { "Export 1024 MP4" };
 
     juce::Label statusLabel;
@@ -83,6 +86,8 @@ private:
 
     std::unique_ptr<MixerPanel> mixerPanel;
     bool mixerVisible = false;
+
+    std::unique_ptr<MatrixWindow> matrixWindow;
 
     juce::Random rng;
 
