@@ -47,11 +47,6 @@ public:
     juce::Image getUploadedImageCopy() const;
     juce::String getUploadedImagePath() const;
 
-    void setUploadedVideo(const juce::File& videoFile);
-    void clearUploadedVideo();
-    juce::File getUploadedVideoFile() const;
-    bool hasUploadedVideo() const noexcept { return videoFileExists.load(std::memory_order_acquire); }
-
 private:
     struct SyncSpec
     {
@@ -151,10 +146,6 @@ private:
     juce::Image uploadedImage;
     juce::String uploadedImagePath;
     std::atomic<uint64_t> imageVersion { 0 };
-
-    mutable juce::CriticalSection videoLock;
-    juce::File uploadedVideoFile;
-    std::atomic<bool> videoFileExists { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioSyncVisualizerProcessor)
 };
