@@ -8,9 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(FetchContent)
 
 FetchContent_Declare(
-  JUCE
-  GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-  GIT_TAG 8.0.8
+    JUCE
+    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+    GIT_TAG 8.0.8
 )
 
 FetchContent_MakeAvailable(JUCE)
@@ -29,26 +29,22 @@ juce_add_plugin(AudioSyncVisualizer
     PRODUCT_NAME "AudioSyncVisualizer"
 )
 
-target_sources(AudioSyncVisualizer
-    PRIVATE
-        Source/AudioAnalyzer.cpp
-        Source/EffectControlsPanel.cpp
-        Source/PluginEditor.cpp
-        Source/PluginProcessor.cpp
-        Source/VisualizerCanvas.cpp
+target_sources(AudioSyncVisualizer PRIVATE
+    Source/AudioAnalyzer.cpp
+    Source/EffectControlsPanel.cpp
+    Source/PluginEditor.cpp
+    Source/PluginProcessor.cpp
+    Source/VisualizerCanvas.cpp
 )
 
-target_link_libraries(AudioSyncVisualizer
-    PRIVATE
-        juce::juce_audio_utils
-        juce::juce_dsp
-        juce::juce_gui_extra
-        juce::juce_opengl
-)
+target_link_libraries(AudioSyncVisualizer PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_gui_extra
+    juce::juce_opengl
 )
 
-target_compile_definitions(AudioSyncVisualizer
-    PRIVATE
-        JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
+target_compile_definitions(AudioSyncVisualizer PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
 )
