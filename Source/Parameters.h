@@ -117,6 +117,23 @@ namespace ParamIDs
     inline constexpr const char* kaleidoZoom      = "kaleidoZoom";
     inline constexpr const char* kaleidoHue       = "kaleidoHue";
 
+    inline constexpr const char* deconAmount      = "deconAmount";
+    inline constexpr const char* deconBlock       = "deconBlock";
+    inline constexpr const char* deconJitter      = "deconJitter";
+    inline constexpr const char* deconColor       = "deconColor";
+    inline constexpr const char* deconHue         = "deconHue";
+
+    inline constexpr const char* maskAmount       = "maskAmount";
+    inline constexpr const char* maskShape        = "maskShape";
+    inline constexpr const char* maskSize         = "maskSize";
+    inline constexpr const char* maskFeather      = "maskFeather";
+    inline constexpr const char* maskInvert       = "maskInvert";
+    inline constexpr const char* maskHue          = "maskHue";
+
+    inline constexpr const char* wireWaveAmount   = "wireWaveAmount";
+    inline constexpr const char* wireWaveFreq     = "wireWaveFreq";
+    inline constexpr const char* wireWaveSpeed    = "wireWaveSpeed";
+
     inline constexpr const char* laserHue         = "laserHue";
     inline constexpr const char* bezierHue        = "bezierHue";
     inline constexpr const char* lightLeaksHue    = "lightLeaksHue";
@@ -241,6 +258,23 @@ inline const std::vector<SyncableParamDesc>& getSyncableParams()
         { ParamIDs::kaleidoRotation,  "Kaleido Rotation", 0.0f, 1.0f, 0.0f,  0.001f },
         { ParamIDs::kaleidoZoom,      "Kaleido Zoom",     0.5f, 3.0f, 1.0f,  0.001f },
         { ParamIDs::kaleidoHue,       "Kaleido Hue",      0.0f, 1.0f, 0.0f,  0.001f },
+
+        { ParamIDs::deconAmount,     "Deconstruct Mix",   0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::deconBlock,      "Deconstruct Block", 0.02f, 0.4f, 0.08f, 0.001f },
+        { ParamIDs::deconJitter,     "Deconstruct Jitter",0.0f, 1.0f, 0.5f,  0.001f },
+        { ParamIDs::deconColor,      "Deconstruct Colour",0.0f, 1.0f, 0.5f,  0.001f },
+        { ParamIDs::deconHue,        "Deconstruct Hue",   0.0f, 1.0f, 0.0f,  0.001f },
+
+        { ParamIDs::maskAmount,      "Mask Mix",          0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::maskShape,       "Mask Shape",        0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::maskSize,        "Mask Size",         0.1f, 1.5f, 0.6f,  0.001f },
+        { ParamIDs::maskFeather,     "Mask Feather",      0.0f, 1.0f, 0.15f, 0.001f },
+        { ParamIDs::maskInvert,      "Mask Invert",       0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::maskHue,         "Mask Hue",          0.0f, 1.0f, 0.0f,  0.001f },
+
+        { ParamIDs::wireWaveAmount,  "Wire Wave Mix",     0.0f, 1.0f, 0.0f,  0.001f },
+        { ParamIDs::wireWaveFreq,    "Wire Wave Freq",    0.5f, 8.0f, 2.0f,  0.001f },
+        { ParamIDs::wireWaveSpeed,   "Wire Wave Speed",   0.0f, 3.0f, 1.0f,  0.001f },
     };
     return list;
 }
@@ -300,6 +334,10 @@ struct VisualParamsSnapshot
     float turbAmount = 0.0f, turbScale = 5.0f, turbOctaves = 3.0f, turbSpeed = 1.0f, turbHue = 0.0f;
     float lensAmount = 0.0f, lensStrength = 0.4f, lensChromatic = 0.0f, lensHue = 0.0f;
     float kaleidoAmount = 0.0f, kaleidoSegments = 6.0f, kaleidoRotation = 0.0f, kaleidoZoom = 1.0f, kaleidoHue = 0.0f;
+
+    float deconAmount = 0.0f, deconBlock = 0.08f, deconJitter = 0.5f, deconColor = 0.5f, deconHue = 0.0f;
+    float maskAmount = 0.0f, maskShape = 0.0f, maskSize = 0.6f, maskFeather = 0.15f, maskInvert = 0.0f, maskHue = 0.0f;
+    float wireWaveAmount = 0.0f, wireWaveFreq = 2.0f, wireWaveSpeed = 1.0f;
 
     float laserHue = 0.0f, bezierHue = 0.0f;
     float lightLeaksHue = 0.0f;
