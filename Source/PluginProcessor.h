@@ -48,8 +48,13 @@ public:
     juce::Image getUploadedImageCopy() const;
     juce::String getUploadedImagePath() const;
 
+    // Uploaded video thread-safe access
+    void setUploadedVideo(const juce::File& videoFile);
+    void clearUploadedVideo();
+    juce::File getUploadedVideoFile() const;
+    bool hasUploadedVideo() const noexcept { return videoFileExists.load(std::memory_order_acquire); }
+
 private:
-    // Describes how one snapshot field is audio-sync modulated
     struct SyncSpec
     {
         std::atomic<float>* base;
@@ -63,7 +68,7 @@ private:
     AudioAnalyzer analyzer;
     std::vector<float> monoScratch;
 
-    // Cached atomic parameter pointers for fast GL-thread snapshot
+    // Cached atomic parameter pointers
     std::atomic<float>* pChannelSelect = nullptr;
     std::atomic<float>* pInputGain = nullptr;
     std::atomic<float>* pSmoothing = nullptr;
@@ -128,7 +133,6 @@ private:
     std::atomic<float>* pRippleFreq = nullptr;
     std::atomic<float>* pRippleSpeed = nullptr;
 
-    // Per-effect colour hue parameters
     std::atomic<float>* pLaserHue = nullptr;
     std::atomic<float>* pBezierHue = nullptr;
     std::atomic<float>* pGrainsHue = nullptr;
@@ -147,6 +151,10 @@ private:
     juce::Image uploadedImage;
     juce::String uploadedImagePath;
     std::atomic<uint64_t> imageVersion { 0 };
+
+    mutable juce::CriticalSection videoLock;
+    juce::File uploadedVideoFile;
+    std::atomic<bool> videoFileExists { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioSyncVisualizerProcessor)
 };
