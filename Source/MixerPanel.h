@@ -2,6 +2,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "PluginProcessor.h"
+#include <memory>
+#include <vector>
 
 class MixerPanel : public juce::Component
 {
@@ -13,8 +15,8 @@ public:
 private:
     struct Strip
     {
-        juce::Label label;
-        juce::Slider slider;
+        std::unique_ptr<juce::Label> label;
+        std::unique_ptr<juce::Slider> slider;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     };
 
