@@ -2,6 +2,7 @@
 #include "Shaders.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #if JUCE_WINDOWS
  #define AVSYNCH_POPEN  _popen
@@ -102,7 +103,7 @@ void VisualizerCanvas::createOrResizeFBO(int w, int h)
     fboWidth = w;
     fboHeight = h;
 
-    auto makeFbo = [](juce::gl::GLuint& tex, juce::gl::GLuint& fbo, int fw, int fh)
+    auto makeFbo = [](GLuint& tex, GLuint& fbo, int fw, int fh)
     {
         glGenTextures(1, &tex);
         glBindTexture(GL_TEXTURE_2D, tex);
@@ -363,7 +364,6 @@ void VisualizerCanvas::renderOpenGL()
     {
         runPasses(w, h, static_cast<GLuint>(prevFbo), prevFrameTexId);
 
-        // Re-render post pass into prevFrameFboId for trails feedback next frame
         glBindFramebuffer(GL_FRAMEBUFFER, prevFrameFboId);
         glViewport(0, 0, w, h);
 
