@@ -10,8 +10,8 @@ class AudioAnalyzer
 {
 public:
     static constexpr int fftOrder = 10;
-    static constexpr int fftSize  = 1 << fftOrder; // 1024
-    static constexpr int numBins  = fftSize / 2;   // 512
+    static constexpr int fftSize  = 1 << fftOrder;
+    static constexpr int numBins  = fftSize / 2;
     static constexpr int fifoSize = 8192;
 
     struct Metrics
