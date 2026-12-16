@@ -43,6 +43,18 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     };
     addAndMakeVisible(presetBox);
 
+    savePresetBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e40af));
+    savePresetBtn.onClick = [this] { savePresetToFile(); };
+    addAndMakeVisible(savePresetBtn);
+
+    loadPresetBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e40af));
+    loadPresetBtn.onClick = [this] { loadPresetFromFile(); };
+    addAndMakeVisible(loadPresetBtn);
+
+    initBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff334155));
+    initBtn.onClick = [this] { initializeAll(); };
+    addAndMakeVisible(initBtn);
+
     uploadImgBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0284c7));
     uploadImgBtn.onClick = [this] { openImageChooser(); };
     addAndMakeVisible(uploadImgBtn);
@@ -76,6 +88,22 @@ AudioSyncVisualizerEditor::AudioSyncVisualizerEditor(AudioSyncVisualizerProcesso
     randomizeBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xffb45309));
     randomizeBtn.onClick = [this] { randomizeAll(); };
     addAndMakeVisible(randomizeBtn);
+
+    mixerTabBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0f766e));
+    mixerTabBtn.onClick = [this]
+    {
+        mixerVisible = !mixerVisible;
+        if (mixerVisible && mixerPanel == nullptr)
+        {
+            mixerPanel = std::make_unique<MixerPanel>(proc.getAPVTS());
+            addAndMakeVisible(*mixerPanel);
+        }
+        if (mixerPanel != nullptr)
+            mixerPanel->setVisible(mixerVisible);
+        controlsPanel.setVisible(!mixerVisible);
+        resized();
+    };
+    addAndMakeVisible(mixerTabBtn);
 
     exportBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff16a34a));
     exportBtn.onClick = [this]
@@ -351,132 +379,4 @@ void AudioSyncVisualizerEditor::randomizeAll()
     setVal(ParamIDs::wireframeDensity,   rnd(0.2f, 0.9f));
     setVal(ParamIDs::wireframeTilt,      rnd(0.2f, 0.85f));
 
-    setVal(ParamIDs::thunderBolts,       std::round(rnd(1.0f, 5.0f)));
-    setVal(ParamIDs::thunderThresh,      rnd(0.15f, 0.75f));
-
-    setVal(ParamIDs::fireHeight,         rnd(0.3f, 1.0f));
-    setVal(ParamIDs::fireTurbulence,     rnd(0.3f, 1.3f));
-    setVal(ParamIDs::fireContrast,       rnd(0.6f, 1.8f));
-
-    setVal(ParamIDs::glitchBlock,        rnd(0.08f, 0.6f));
-    setVal(ParamIDs::glitchRGB,          rnd(0.2f, 1.2f));
-    setVal(ParamIDs::glitchSpeed,        rnd(0.3f, 2.0f));
-    setVal(ParamIDs::glitchHue,          rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::smearDirection,     rnd(0.0f, 1.0f));
-    setVal(ParamIDs::smearLength,        rnd(0.15f, 0.8f));
-    setVal(ParamIDs::smearHue,           rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::warpScale,          rnd(1.0f, 6.0f));
-    setVal(ParamIDs::warpSpeed,          rnd(0.2f, 2.0f));
-    setVal(ParamIDs::warpHue,            rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::turbScale,          rnd(2.0f, 12.0f));
-    setVal(ParamIDs::turbOctaves,        std::round(rnd(2.0f, 5.0f)));
-    setVal(ParamIDs::turbSpeed,          rnd(0.3f, 2.0f));
-    setVal(ParamIDs::turbHue,            rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::lensStrength,       rnd(-0.8f, 0.8f));
-    setVal(ParamIDs::lensChromatic,      maybe(0.0f, 0.8f, 0.5f));
-    setVal(ParamIDs::lensHue,            rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::kaleidoSegments,    std::round(rnd(3.0f, 16.0f)));
-    setVal(ParamIDs::kaleidoRotation,    rnd(0.0f, 1.0f));
-    setVal(ParamIDs::kaleidoZoom,        rnd(0.7f, 2.0f));
-    setVal(ParamIDs::kaleidoHue,         rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::trailsDecay,        rnd(0.6f, 0.96f));
-
-    setVal(ParamIDs::laserHue,           rnd(0.0f, 1.0f));
-    setVal(ParamIDs::bezierHue,          rnd(0.0f, 1.0f));
-    setVal(ParamIDs::lightLeaksHue,      rnd(0.0f, 1.0f));
-    setVal(ParamIDs::cloudsHue,          rnd(0.0f, 1.0f));
-    setVal(ParamIDs::wireframeHue,       rnd(0.0f, 1.0f));
-    setVal(ParamIDs::thunderHue,         rnd(0.0f, 1.0f));
-    setVal(ParamIDs::fireHue,            rnd(0.0f, 1.0f));
-    setVal(ParamIDs::solarizeHueShift,   rnd(0.0f, 1.0f));
-    setVal(ParamIDs::heatMapHue,         rnd(0.0f, 1.0f));
-
-    setVal(ParamIDs::masterBrightness,   rnd(0.85f, 1.35f));
-    setVal(ParamIDs::masterHue,          rnd(0.0f, 1.0f));
-    setVal(ParamIDs::masterContrast,     rnd(0.8f, 1.5f));
-    setVal(ParamIDs::masterSaturation,   rnd(0.7f, 1.5f));
-    setVal(ParamIDs::reactSensitivity,   rnd(0.5f, 2.2f));
-    setVal(ParamIDs::sceneRotateX,       rnd(-0.4f, 0.4f));
-    setVal(ParamIDs::sceneRotateY,       rnd(-0.4f, 0.4f));
-    setVal(ParamIDs::sceneRotateZ,       rnd(-0.6f, 0.6f));
-
-    statusLabel.setText("Randomized parameters", juce::dontSendNotification);
-}
-
-void AudioSyncVisualizerEditor::paint(juce::Graphics& g)
-{
-    g.fillAll(juce::Colour(0xff020617));
-
-    g.setColour(juce::Colour(0xff0f172a));
-    g.fillRect(0, 0, getWidth(), 64);
-    g.setColour(juce::Colour(0xff1e293b));
-    g.drawLine(0.0f, 64.0f, static_cast<float>(getWidth()), 64.0f, 1.0f);
-
-    const int meterX = 202;
-    const int meterY = 44;
-    g.setColour(juce::Colour(0xff1e293b));
-    g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY), 120.0f, 8.0f, 3.0f);
-    g.setColour(juce::Colour(0xff22d3ee));
-    g.fillRoundedRectangle(static_cast<float>(meterX), static_cast<float>(meterY),
-                           std::clamp(meterRms, 0.0f, 1.0f) * 120.0f, 8.0f, 3.0f);
-
-    g.setColour(meterBeat > 0.35f ? juce::Colour(0xfff43f5e) : juce::Colour(0xff334155));
-    g.fillEllipse(static_cast<float>(meterX + 126), static_cast<float>(meterY - 1), 10.0f, 10.0f);
-}
-
-void AudioSyncVisualizerEditor::resized()
-{
-    auto area = getLocalBounds();
-    auto header = area.removeFromTop(64).reduced(10, 6);
-
-    auto leftBrand = header.removeFromLeft(190);
-    titleLabel.setBounds(leftBrand.removeFromTop(24));
-
-    auto routeCol = header.removeFromLeft(170);
-    channelBox.setBounds(routeCol.removeFromTop(24));
-
-    header.removeFromLeft(8);
-    presetBox.setBounds(header.removeFromLeft(155).withHeight(26));
-    header.removeFromLeft(8);
-    uploadImgBtn.setBounds(header.removeFromLeft(98).withHeight(26));
-    header.removeFromLeft(4);
-    clearImgBtn.setBounds(header.removeFromLeft(54).withHeight(26));
-    header.removeFromLeft(4);
-    uploadGifBtn.setBounds(header.removeFromLeft(92).withHeight(26));
-    header.removeFromLeft(4);
-    clearGifBtn.setBounds(header.removeFromLeft(78).withHeight(26));
-    header.removeFromLeft(4);
-    randomizeBtn.setBounds(header.removeFromLeft(96).withHeight(26));
-    header.removeFromLeft(4);
-    exportBtn.setBounds(header.removeFromLeft(120).withHeight(26));
-
-    if (header.getWidth() > 90)
-        statusLabel.setBounds(header);
-
-    auto placeKnob = [&header](juce::Label& lbl, juce::Slider& s)
-    {
-        auto slot = header.removeFromRight(44);
-        lbl.setBounds(slot.removeFromBottom(11));
-        s.setBounds(slot);
-    };
-    placeKnob(rotYLbl,     rotYSlider);
-    placeKnob(rotXLbl,     rotXSlider);
-    placeKnob(reactLbl,    reactSlider);
-    placeKnob(satLbl,      satSlider);
-    placeKnob(contrastLbl, contrastSlider);
-    placeKnob(hueLbl,      hueSlider);
-    placeKnob(brightLbl,   brightSlider);
-    placeKnob(threshLbl,   threshSlider);
-    placeKnob(smoothLbl,   smoothSlider);
-    placeKnob(gainLbl,     gainSlider);
-
-    const int panelWidth = std::clamp(getWidth() / 3, 330, 430);
-    controlsPanel.setBounds(area.removeFromRight(panelWidth));
-    canvas.setBounds(area);
-}
+    setVal(ParamIDs::thunderBolts,       std::
