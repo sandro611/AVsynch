@@ -413,41 +413,12 @@ juce::String AudioSyncVisualizerProcessor::getUploadedImagePath() const
     return uploadedImagePath;
 }
 
-void AudioSyncVisualizerProcessor::setUploadedVideo(const juce::File& videoFile)
-{
-    {
-        const juce::ScopedLock sl(videoLock);
-        uploadedVideoFile = videoFile;
-    }
-    videoFileExists.store(videoFile.existsAsFile(), std::memory_order_release);
-}
-
-void AudioSyncVisualizerProcessor::clearUploadedVideo()
-{
-    {
-        const juce::ScopedLock sl(videoLock);
-        uploadedVideoFile = juce::File();
-    }
-    videoFileExists.store(false, std::memory_order_release);
-}
-
-juce::File AudioSyncVisualizerProcessor::getUploadedVideoFile() const
-{
-    const juce::ScopedLock sl(videoLock);
-    return uploadedVideoFile;
-}
-
 void AudioSyncVisualizerProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     {
         const juce::ScopedLock sl(imageLock);
         state.setProperty("uploadedImagePath", uploadedImagePath, nullptr);
-    }
-    {
-        const juce::ScopedLock sl(videoLock);
-        if (uploadedVideoFile.existsAsFile())
-            state.setProperty("uploadedVideoPath", uploadedVideoFile.getFullPathName(), nullptr);
     }
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
@@ -459,8 +430,7 @@ void AudioSyncVisualizerProcessor::setStateInformation(const void* data, int siz
     if (xml != nullptr && xml->hasTagName(apvts.state.getType()))
     {
         auto tree = juce::ValueTree::fromXml(*xml);
-        const auto savedPath  = tree.getProperty("uploadedImagePath").toString();
-        const auto savedVideo = tree.getProperty("uploadedVideoPath").toString();
+        const auto savedPath = tree.getProperty("uploadedImagePath").toString();
         apvts.replaceState(tree);
 
         if (savedPath.isNotEmpty())
@@ -472,13 +442,6 @@ void AudioSyncVisualizerProcessor::setStateInformation(const void* data, int siz
                 if (loaded.isValid())
                     setUploadedImage(loaded, savedPath);
             }
-        }
-
-        if (savedVideo.isNotEmpty())
-        {
-            juce::File f(savedVideo);
-            if (f.existsAsFile())
-                setUploadedVideo(f);
         }
     }
 }
