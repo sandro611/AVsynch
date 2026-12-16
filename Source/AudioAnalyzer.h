@@ -28,10 +28,7 @@ public:
 
     void setSampleRate(double sr) noexcept { sampleRate.store(sr, std::memory_order_relaxed); }
 
-    // Called from audio thread (lock-free)
     void pushSamples(const float* data, int numSamples) noexcept;
-
-    // Called from OpenGL render thread at ~60Hz
     void processAndPackTexture(float inputGain, float smoothing, float beatThreshold);
 
     const std::array<uint8_t, numBins * 2 * 4>& getTextureBytes() const noexcept { return textureRGBA; }
