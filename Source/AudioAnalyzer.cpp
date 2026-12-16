@@ -49,7 +49,6 @@ void AudioAnalyzer::processAndPackTexture(float inputGain, float smoothing, floa
             pushRing(fifoBuffer.data() + scope.startIndex2, scope.blockSize2);
     }
 
-    // Extract contiguous time-domain frame & compute RMS/Peak
     float sumSq = 0.0f;
     float maxAbs = 0.0f;
     for (int i = 0; i < fftSize; ++i)
@@ -62,7 +61,6 @@ void AudioAnalyzer::processAndPackTexture(float inputGain, float smoothing, floa
 
     const float rawRms = std::sqrt(sumSq / static_cast<float>(fftSize));
 
-    // Apply Hann window and run 1024-pt real FFT
     hannWindow.multiplyWithWindowingTable(fftWorkData.data(), fftSize);
     std::fill(fftWorkData.begin() + fftSize, fftWorkData.end(), 0.0f);
     forwardFFT.performFrequencyOnlyForwardTransform(fftWorkData.data());
@@ -78,7 +76,6 @@ void AudioAnalyzer::processAndPackTexture(float inputGain, float smoothing, floa
 
     for (int i = 0; i < numBins; ++i)
     {
-        // Log-compressed magnitude normalized to [0, 1]
         const float mag = fftWorkData[static_cast<size_t>(i)] / static_cast<float>(fftSize / 4);
         const float dbNorm = std::clamp(std::log10(1.0f + mag * 14.0f) * 0.72f, 0.0f, 1.0f);
 
@@ -104,7 +101,6 @@ void AudioAnalyzer::processAndPackTexture(float inputGain, float smoothing, floa
     const float midVal  = (midCount  > 0) ? (midAcc  / static_cast<float>(midCount))  : 0.0f;
     const float highVal = (highCount > 0) ? (highAcc / static_cast<float>(highCount)) : 0.0f;
 
-    // Spectral flux + low-end transient beat detector
     const float normFlux = flux * 0.08f + std::max(0.0f, bassVal - prevFluxEnergy) * 2.0f;
     prevFluxEnergy = prevFluxEnergy * 0.85f + bassVal * 0.15f;
 
@@ -122,9 +118,6 @@ void AudioAnalyzer::processAndPackTexture(float inputGain, float smoothing, floa
     uiRms.store(std::clamp(currentMetrics.rms, 0.0f, 1.0f), std::memory_order_relaxed);
     uiBeat.store(currentMetrics.beat, std::memory_order_relaxed);
 
-    // Pack 512x2 RGBA texture:
-    // Row 0: Spectrum (R=smoothed, G=peakHold, B=instant delta)
-    // Row 1: Waveform (R=signed wave [0..1], G=abs wave, B=0)
     auto toByte = [](float v) -> uint8_t
     {
         return static_cast<uint8_t>(std::clamp(v * 255.0f, 0.0f, 255.0f));
