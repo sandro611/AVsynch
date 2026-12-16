@@ -54,6 +54,12 @@ uniform vec4 u_turb;
 uniform float u_turbHue;
 uniform vec4 u_lens;
 
+uniform vec4  u_decon;
+uniform float u_deconHue;
+uniform vec4  u_mask;
+uniform vec2  u_maskX;
+uniform vec3  u_wireWave;
+
 uniform float u_laserContrast;
 uniform float u_laserColor;
 uniform float u_bezierContrast;
@@ -200,12 +206,18 @@ vec3 renderWireframe(vec2 p, out float wireDepth)
     if (u_wireframe.x <= 0.001) return vec3(0.0);
 
     float tilt = 0.25 + u_wireframe.z * 0.65;
-    if (p.y > tilt - 0.02) return vec3(0.0);
 
-    float horizonY = max(0.03, tilt - p.y);
+    float wave = sin(p.x * u_wireWave.y + u_time * u_wireWave.z * 3.0) * 0.08 * u_wireWave.x;
+    float wave2 = sin(p.x * u_wireWave.y * 0.5 - u_time * u_wireWave.z * 1.7) * 0.05 * u_wireWave.x;
+    float lift = wave + wave2;
+
+    float y = p.y - lift;
+    if (y > tilt - 0.02) return vec3(0.0);
+
+    float horizonY = max(0.03, tilt - y);
     float z = 0.45 / horizonY;
     float x = p.x * z;
-    float zScroll = z + u_time * (1.5 + u_bass * 2.5 * u_reactSens);
+    float zScroll = z + u_time * (1.5 + u_bass * 2.5 * u_reactSens) + lift * 0.6;
 
     float spec = specAt(clamp(abs(p.x) * 0.55, 0.0, 0.95));
     float disp = spec * (0.35 + u_rms * 0.6 * u_reactSens);
@@ -415,9 +427,27 @@ void main()
         }
 
         imgUV += 0.5;
-        if (imgUV.x >= 0.0 && imgUV.x <= 1.0 && imgUV.y >= 0.0 && imgUV.y <= 1.0)
+
+        vec2 deconUV = imgUV;
+        if (u_decon.x > 0.001)
         {
-            vec4 tex = texture(u_userImageTex, imgUV);
+            float bs = max(u_decon.y, 0.02);
+            vec2 blockId = floor(imgUV / bs);
+            float tick = floor(u_time * 12.0 + u_reactSens * 5.0);
+            float n1 = hash21(blockId + tick * 0.173);
+            float n2 = hash21(blockId + tick * 0.317 + 7.3);
+
+            vec2 jit = (vec2(n1, n2) - 0.5) * bs * u_decon.z * (0.5 + u_beat * 1.5 * u_reactSens);
+            deconUV = imgUV + jit;
+
+            float cs = u_decon.z * 0.02 * (0.5 + u_beat * 0.5 * u_reactSens);
+            vec2 cdir = normalize(vec2(n1 - 0.5, n2 - 0.5) + 1e-4);
+            deconUV += cdir * cs;
+        }
+
+        if (deconUV.x >= 0.0 && deconUV.x <= 1.0 && deconUV.y >= 0.0 && deconUV.y <= 1.0)
+        {
+            vec4 tex = texture(u_userImageTex, deconUV);
             vec3 c = tex.rgb;
 
             float contrast = u_imageX.x;
@@ -431,10 +461,10 @@ void main()
             {
                 vec2 t = 1.0 / max(u_imageRes, vec2(1.0)) * blur * 6.0;
                 vec3 b = c;
-                b += texture(u_userImageTex, imgUV + vec2(t.x, 0.0)).rgb;
-                b += texture(u_userImageTex, imgUV - vec2(t.x, 0.0)).rgb;
-                b += texture(u_userImageTex, imgUV + vec2(0.0, t.y)).rgb;
-                b += texture(u_userImageTex, imgUV - vec2(0.0, t.y)).rgb;
+                b += texture(u_userImageTex, deconUV + vec2(t.x, 0.0)).rgb;
+                b += texture(u_userImageTex, deconUV - vec2(t.x, 0.0)).rgb;
+                b += texture(u_userImageTex, deconUV + vec2(0.0, t.y)).rgb;
+                b += texture(u_userImageTex, deconUV - vec2(0.0, t.y)).rgb;
                 c = b / 5.0;
             }
 
@@ -444,22 +474,63 @@ void main()
             c = mix(vec3(lum), c, saturation);
 
             c = mix(c, 1.0 - c, invert);
-
             c = mix(c, c * vec3(1.2, 0.8, 0.6) + vec3(0.1, 0.0, 0.1), tint);
+
+            if (u_decon.x > 0.001)
+            {
+                float bs = max(u_decon.y, 0.02);
+                vec2 blockId = floor(imgUV / bs);
+                float n = hash21(blockId + floor(u_time * 12.0) * 0.173);
+                float desat = step(0.5, n) * u_decon.w;
+                float lum2 = dot(c, vec3(0.299, 0.587, 0.114));
+                c = mix(c, vec3(lum2), desat);
+                c = hueRotate(c, u_deconHue * 6.28318);
+            }
 
             if (edgeGlow > 0.001)
             {
                 vec2 e = 1.0 / max(u_imageRes, vec2(1.0));
                 float lC = dot(c, vec3(0.299, 0.587, 0.114));
-                float lR = dot(texture(u_userImageTex, imgUV + vec2(e.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
-                float lU = dot(texture(u_userImageTex, imgUV + vec2(0.0, e.y)).rgb, vec3(0.299, 0.587, 0.114));
+                float lR = dot(texture(u_userImageTex, deconUV + vec2(e.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+                float lU = dot(texture(u_userImageTex, deconUV + vec2(0.0, e.y)).rgb, vec3(0.299, 0.587, 0.114));
                 float edge = clamp(abs(lC - lR) + abs(lC - lU), 0.0, 1.0);
                 c += vec3(0.2, 0.8, 1.0) * edge * edgeGlow;
             }
 
-            col = mix(col, c, clamp(u_image.x, 0.0, 1.0) * tex.a);
+            float maskMul = 1.0;
+            if (u_mask.x > 0.001)
+            {
+                vec2 mc = uv - 0.5;
+                float r = length(mc);
+                float shape = u_mask.y;
+                float size = max(u_mask.z, 0.05);
+                float feather = max(u_mask.w, 0.001);
+
+                float d;
+                if (shape < 0.33)      d = r;
+                else if (shape < 0.66) d = max(abs(mc.x), abs(mc.y));
+                else                   d = abs(mc.x) + abs(mc.y);
+
+                float edge = smoothstep(size, size - feather, d);
+                float inv = clamp(u_maskX.x, 0.0, 1.0);
+                maskMul = mix(edge, 1.0 - edge, inv);
+                maskMul = mix(1.0, maskMul, clamp(u_mask.x, 0.0, 1.0));
+            }
+
+            col = mix(col, c, clamp(u_image.x, 0.0, 1.0) * tex.a * maskMul);
+
+            if (u_mask.x > 0.001 && u_maskX.y > 0.001)
+            {
+                vec2 mc = uv - 0.5;
+                float r = length(mc);
+                float size = max(u_mask.z, 0.05);
+                float feather = max(u_mask.w, 0.001);
+                float edgeBand = smoothstep(size, size - feather, r) * smoothstep(size - feather * 2.0, size - feather, r);
+                col += hueRotate(vec3(0.2, 0.8, 1.0), u_maskX.y * 6.28318) * edgeBand * u_mask.x * 0.6;
+            }
+
             float lumOut = dot(c, vec3(0.299, 0.587, 0.114));
-            depth = mix(depth, 1.0 - lumOut * 0.65, clamp(u_image.x, 0.0, 1.0));
+            depth = mix(depth, 1.0 - lumOut * 0.65, clamp(u_image.x, 0.0, 1.0) * maskMul);
         }
     }
 
